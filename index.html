@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b5d3b">
+<meta name="author" content="Arnaud DAVO">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Gestion financière – École</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finances École">
+<style>
+:root{
+  --pri:#0b5d3b; --pri2:#0e7a4d; --pril:#e7f4ed; --acc:#d99a1e;
+  --red:#c0392b; --redl:#fdecea; --org:#c46a00; --orgl:#fff3e0; --blu:#1e5aa8; --blul:#e8f0fb;
+  --bg:#f4f6f5; --card:#fff; --txt:#1d2622; --mut:#66736d; --bd:#dde3e0; --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:15px;line-height:1.45}
+button,input,select,textarea{font:inherit}
+h1,h2,h3,h4{margin:0 0 .5em;line-height:1.25}
+.hidden{display:none!important}
+/* En-tête */
+header.top{background:var(--pri);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20}
+header.top .t{flex:1;min-width:0}
+header.top .t b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.top .t small{opacity:.85;font-size:12px}
+.role{background:rgba(255,255,255,.18);border-radius:20px;padding:4px 10px;font-size:12px;white-space:nowrap}
+.lockbtn{background:#fff;color:var(--pri);border:0;border-radius:8px;padding:7px 10px;font-weight:600;cursor:pointer}
+nav.tabs{background:#fff;border-bottom:1px solid var(--bd);display:flex;overflow-x:auto;position:sticky;top:56px;z-index:19;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs button{border:0;background:none;padding:12px 14px;white-space:nowrap;color:var(--mut);font-weight:600;border-bottom:3px solid transparent;cursor:pointer}
+nav.tabs button.on{color:var(--pri);border-bottom-color:var(--pri)}
+main{max-width:1150px;margin:0 auto;padding:16px}
+/* Cartes */
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.kpi{background:#fff;border:1px solid var(--bd);border-radius:var(--r);padding:14px}
+.kpi small{color:var(--mut);display:block;font-size:12px;text-transform:uppercase;letter-spacing:.03em}
+.kpi b{font-size:21px;display:block;margin-top:4px}
+.kpi.green{border-left:5px solid var(--pri2)} .kpi.red{border-left:5px solid var(--red)} .kpi.blue{border-left:5px solid var(--blu)} .kpi.gold{border-left:5px solid var(--acc)}
+.bar{background:#edf1ef;border-radius:6px;height:10px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--pri2)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.mut{color:var(--mut)} .sm{font-size:13px}
+.right{text-align:right}
+/* Boutons */
+.btn{border:1px solid var(--bd);background:#fff;color:var(--txt);border-radius:9px;padding:9px 14px;cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{background:#f2f4f3}
+.btn.pri{background:var(--pri);color:#fff;border-color:var(--pri)} .btn.pri:hover{background:var(--pri2)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.sm{padding:5px 9px;font-size:13px;border-radius:7px}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.link{border:0;background:none;color:var(--blu);padding:0;font-weight:600}
+/* Formulaires */
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.f .full{grid-column:1/-1}
+label.l{display:block;font-size:13px;color:var(--mut);margin-bottom:4px;font-weight:600}
+input.i,select.i,textarea.i{width:100%;padding:10px 11px;border:1px solid var(--bd);border-radius:9px;background:#fff;color:var(--txt)}
+input.i:focus,select.i:focus,textarea.i:focus{outline:2px solid var(--pri2);outline-offset:-1px;border-color:var(--pri2)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.toolbar .i{width:auto;min-width:140px;flex:1 1 140px}
+/* Tableaux */
+.tbl{overflow-x:auto;border:1px solid var(--bd);border-radius:var(--r);background:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid #edf0ee;text-align:left;vertical-align:middle}
+th{background:#f7f9f8;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tr.cx td{text-decoration:line-through;color:#9aa5a0}
+tfoot td{font-weight:700;background:#f7f9f8}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:700;white-space:nowrap}
+.b-ok{background:var(--pril);color:var(--pri)} .b-late{background:var(--redl);color:var(--red)} .b-mid{background:var(--orgl);color:var(--org)} .b-blu{background:var(--blul);color:var(--blu)} .b-grey{background:#eef0ef;color:#6b7570}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.alert{border-radius:10px;padding:11px 14px;margin-bottom:12px;font-size:14px}
+.alert.warn{background:var(--orgl);color:#7a4300;border:1px solid #f3d29b}
+.alert.info{background:var(--blul);color:#173f74;border:1px solid #c8d9f2}
+.alert.ok{background:var(--pril);color:var(--pri);border:1px solid #bfe0cd}
+.subtabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.subtabs button{border:1px solid var(--bd);background:#fff;border-radius:20px;padding:7px 14px;cursor:pointer;font-weight:600;color:var(--mut)}
+.subtabs button.on{background:var(--pri);border-color:var(--pri);color:#fff}
+/* Écrans de connexion */
+.auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#0b5d3b,#134e36 60%,#0d3b29)}
+.authbox{background:#fff;border-radius:16px;padding:26px;width:100%;max-width:440px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.authbox h1{font-size:21px;color:var(--pri)}
+.rolepick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0}
+.rolepick button{border:2px solid var(--bd);background:#fff;border-radius:12px;padding:16px 8px;cursor:pointer;font-weight:700;color:var(--txt)}
+.rolepick button span{display:block;font-size:28px;margin-bottom:6px}
+.rolepick button.on{border-color:var(--pri);background:var(--pril);color:var(--pri)}
+.codein{font-size:24px!important;letter-spacing:.4em;text-align:center}
+/* Fenêtre modale */
+#modal{position:fixed;inset:0;background:rgba(10,25,18,.5);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:20px 10px;overflow-y:auto}
+#modal.open{display:flex}
+.mbox{background:#fff;border-radius:14px;width:100%;max-width:640px;margin:auto 0}
+.mhead{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--bd)}
+.mhead h3{flex:1;margin:0;font-size:17px}
+.mhead .x{border:0;background:none;font-size:26px;line-height:1;cursor:pointer;color:var(--mut)}
+.mbody{padding:18px}
+.mfoot{padding:12px 18px;border-top:1px solid var(--bd);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d2622;color:#fff;padding:11px 18px;border-radius:10px;z-index:60;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.show{opacity:1} #toast.err{background:var(--red)} #toast.ok{background:var(--pri)}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+.kv span{color:var(--mut)}
+.kv b.right{white-space:nowrap}
+.big{font-size:22px;font-weight:800;color:var(--pri)}
+#printArea{display:none}
+.mrep table.pr-tbl{border-collapse:collapse;width:100%;margin-bottom:6px}.mrep .pr-tbl th,.mrep .pr-tbl td{border:1px solid var(--bd);padding:6px 8px;font-size:13px}.mrep .pr-tbl th{background:#f7f9f8}.mrep h3{color:var(--pri);margin-top:18px;font-size:15px}
+.credit{text-align:center;font-size:12.5px;color:var(--mut);padding:18px 10px 26px}
+.credit b{color:var(--pri)}
+.authbox .credit{padding:16px 0 0;border-top:1px solid var(--bd);margin-top:16px}
+@media (max-width:600px){
+  main{padding:10px}
+  .card{padding:13px}
+  .kpi b{font-size:18px}
+  .hide-m{display:none}
+  .role{display:none}
+}
+/* Impression */
+@media print{
+  body{background:#fff}
+  #app,#modal,#toast{display:none!important}
+  #printArea{display:block!important;color:#000;font-size:12.5px}
+  @page{size:A4;margin:12mm}
+  .pr-tbl{width:100%;border-collapse:collapse}
+  .pr-tbl th,.pr-tbl td{border:1px solid #888;padding:4px 6px;font-size:11.5px}
+  .pr-tbl th{background:#eee!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+.rc{border:1.5px solid #222;padding:12px 16px;position:relative;page-break-inside:avoid}
+.rc h2{text-align:center;font-size:16px;margin:8px 0;letter-spacing:.05em}
+.rc .hd{display:flex;justify-content:space-between;border-bottom:1px solid #222;padding-bottom:6px}
+.rc .hd b{font-size:15px}
+.rc .amt{font-size:18px;font-weight:800;border:1.5px solid #222;display:inline-block;padding:4px 12px}
+.rc .wm{position:absolute;top:40%;left:20%;font-size:60px;color:rgba(200,0,0,.25);transform:rotate(-20deg);font-weight:900}
+.rc table td{padding:3px 4px;border:0;font-size:12.5px}
+.cut{border-top:1.5px dashed #555;margin:14px 0;text-align:center;font-size:10px;color:#555}
+.pr-head{display:flex;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}
+.sig{display:flex;justify-content:space-between;margin-top:30px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="printArea"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+/* =========================================================
+   GESTION FINANCIÈRE D'ÉCOLE – maternelle & primaire
+   Données stockées sur l'appareil (localStorage).
+   ========================================================= */
+const KEY = 'ecole_finances_v1';
+const ACC = {caisse:'Caisse (espèces)', banque:'Banque', momo:'Mobile Money'};
+const MODES = {'Espèces':'caisse','Mobile Money':'momo','Chèque':'banque','Virement bancaire':'banque'};
+const LOCK_MIN = 10; // verrouillage automatique après 10 min d'inactivité
+let DB = null, ROLE = null, VIEW = 'dash', SUB = {}, FILTER = {}, LAST = Date.now(), PICK = null, TRIES = 0, BLOCK = 0;
+
+/* ---------- Outils ---------- */
+function today(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmt(n){n=Math.round(+n||0);return (n<0?'-':'')+String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g,' ')+' F';}
+function fdate(s){if(!s)return '';const p=s.slice(0,10).split('-');return p[2]+'/'+p[1]+'/'+p[0];}
+function fdt(iso){const d=new Date(iso);return d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});}
+function num(v){return Math.round(parseFloat(String(v==null?'':v).replace(/\s/g,'').replace(',','.'))||0);}
+function val(id){const e=document.getElementById(id);return e?e.value.trim():'';}
+function opts(list,sel){return list.map(o=>{const v=Array.isArray(o)?o[0]:o,l=Array.isArray(o)?o[1]:o;return `<option value="${esc(v)}"${String(v)===String(sel)?' selected':''}>${esc(l)}</option>`;}).join('');}
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function fmonth(m){if(!m)return '';const [y,mm]=m.split('-');return MOIS[+mm-1]+' '+y;}
+function canEdit(){return ROLE==='comptable';}
+function roleName(r){return r==='comptable'?'Comptable':r==='pca'?'Président du CA':'—';}
+
+/* Montant en lettres (français) */
+function enLettres(n){
+  n=Math.floor(Math.abs(n)); if(n===0) return 'zéro';
+  const u=['','un','deux','trois','quatre','cinq','six','sept','huit','neuf','dix','onze','douze','treize','quatorze','quinze','seize','dix-sept','dix-huit','dix-neuf'];
+  const d=['','dix','vingt','trente','quarante','cinquante','soixante','soixante','quatre-vingt','quatre-vingt'];
+  function c99(x){ if(x<20) return u[x]; const t=Math.floor(x/10); let r=x%10; if(t===7||t===9) r+=10;
+    if(r===0) return t===8?'quatre-vingts':d[t];
+    if((r===1||r===11)&&t<8) return d[t]+' et '+u[r];
+    return d[t]+'-'+u[r]; }
+  function c999(x){ const c=Math.floor(x/100), r=x%100; let s='';
+    if(c>0){ s=c===1?'cent':u[c]+' cent'; if(r===0&&c>1) s+='s'; }
+    if(r>0) s+=(s?' ':'')+c99(r); return s; }
+  const md=Math.floor(n/1e9), mi=Math.floor(n/1e6)%1000, th=Math.floor(n/1000)%1000, r=n%1000, p=[];
+  if(md) p.push(c999(md)+' milliard'+(md>1?'s':''));
+  if(mi) p.push(c999(mi)+' million'+(mi>1?'s':''));
+  if(th) p.push(th===1?'mille':c999(th).replace(/(cent|vingt)s$/,'$1')+' mille');
+  if(r) p.push(c999(r));
+  return p.join(' ');
+}
+
+/* SHA-256 (les codes ne sont jamais stockés en clair) */
+function sha256(a){function R(v,n){return(v>>>n)|(v<<(32-n));}var M=Math.pow(2,32),res='',w=[],L=a.length*8,h=[],k=[],pc=0,ic={},i,j;
+for(var c=2;pc<64;c++){if(!ic[c]){for(i=0;i<313;i+=c)ic[i]=c;h[pc]=(Math.pow(c,.5)*M)|0;k[pc++]=(Math.pow(c,1/3)*M)|0;}}
+a=unescape(encodeURIComponent(a));L=a.length*8;a+='\x80';while(a.length%64-56)a+='\x00';
+for(i=0;i<a.length;i++){j=a.charCodeAt(i);w[i>>2]|=j<<((3-i)%4)*8;}w[w.length]=((L/M)|0);w[w.length]=L;
+for(j=0;j<w.length;){var W=w.slice(j,j+=16),o=h;h=h.slice(0,8);for(i=0;i<64;i++){var a15=W[i-15],a2=W[i-2],A=h[0],E=h[4];
+var t1=h[7]+(R(E,6)^R(E,11)^R(E,25))+((E&h[5])^((~E)&h[6]))+k[i]+(W[i]=(i<16)?W[i]:(W[i-16]+(R(a15,7)^R(a15,18)^(a15>>>3))+W[i-7]+(R(a2,17)^R(a2,19)^(a2>>>10)))|0);
+var t2=(R(A,2)^R(A,13)^R(A,22))+((A&h[1])^(A&h[2])^(h[1]&h[2]));h=[(t1+t2)|0].concat(h);h[4]=(h[4]+t1)|0;}for(i=0;i<8;i++)h[i]=(h[i]+o[i])|0;}
+for(i=0;i<8;i++)for(j=3;j+1;j--){var b=(h[i]>>(j*8))&255;res+=((b<16)?0:'')+b.toString(16);}return res;}
+function hashCode(code){return sha256(DB.salt+'|'+code);}
+
+/* ---------- Données ---------- */
+/* Tarifs du prospectus 2026-2027 du Complexe scolaire « MARANATHA » des AD de Dowa */
+const PROSPECTUS={
+  school:{name:'Complexe Scolaire « MARANATHA » des AD de Dowa',address:'Dowa-Dévoukanmè, Porto-Novo – 02 BP 1518 P/N',phone:'0196 02 25 08 / 0196 02 25 42 / 0196 39 97 67'},
+  fg:[['Inscription / Réinscription',2000],['Assurance',1000],['Tenue',6000],['Photocopie pour évaluations',2000],['Carnet de correspondance',500]],
+  tranches:[['1re tranche','',true],['2e tranche (début janvier)','2027-01-05',false],['3e tranche (fin février)','2027-02-28',false]],
+  classes:[['Maternelle 1',[20000,10000,5000]],['Maternelle 2',[20000,10000,5000]],['CI',[20000,10000,5000]],['CP',[20000,10000,5000]],['CE1',[20000,15000,5000]],['CE2',[20000,15000,5000]],['CM1',[20000,15000,10000]],['CM2',[25000,15000,10000]]]
+};
+function fgTotal(list){return list.reduce((a,x)=>a+(+x.amount||0),0);}
+function defaultDB(){
+  const tr=PROSPECTUS.tranches.map(t=>({id:uid(),label:t[0],date:t[1],entry:t[2]}));
+  const fgDetail=PROSPECTUS.fg.map(x=>({label:x[0],amount:x[1]})),fg=fgTotal(fgDetail);
+  const classes=PROSPECTUS.classes.map(c=>{const o={id:uid(),name:c[0],ins:fg,tr:{}};tr.forEach((t,i)=>o.tr[t.id]=c[1][i]||0);o.fee=c[1].reduce((a,b)=>a+b,0);return o;});
+  return {version:2,setup:false,salt:uid()+uid(),codes:{},
+    settings:{school:'',address:'',phone:'',country:'229',year:'2026-2027',receiptSeq:0,matSeq:0,lastBackup:null,
+      opening:{caisse:0,banque:0,momo:0},
+      classes,tranches:tr,fgDetail,
+      expenseCats:['Fournitures & matériel didactique','Entretien & réparations','Eau & électricité','Loyer','Transport','Communication & internet','Impôts & taxes','Cantine','Tenues (achat)','Frais bancaires','Divers'],
+      incomeCats:['Don','Subvention','Cotisation APE','Location de locaux','Autre'],
+      payTypes:['Scolarité','Tenue supplémentaire','Fêtes scolaires','Cantine','Fournitures','Autre'],
+      posts:['Directeur/Directrice','Enseignant(e)','Enseignant(e) maternelle','Aide-maternelle','Gardien','Cuisinier(ère)','Agent d\'entretien','Secrétaire']},
+    students:[],payments:[],expenses:[],incomes:[],transfers:[],staff:[],salaries:[],advances:[],log:[]};
+}
+/* Montants des tranches par classe (convertit les anciennes données en %) */
+function normalizeFees(){
+  const S=DB.settings;
+  S.tranches.forEach(t=>{if(t.entry===undefined)t.entry=false;});
+  S.classes.forEach(c=>{
+    if(!c.tr){c.tr={};let rest=+c.fee||0;S.tranches.forEach((t,i)=>{const v=i===S.tranches.length-1?rest:Math.round((+c.fee||0)*(+t.pct||0)/100);c.tr[t.id]=v;rest-=v;});}
+    S.tranches.forEach(t=>{if(c.tr[t.id]===undefined)c.tr[t.id]=0;});
+    Object.keys(c.tr).forEach(k=>{if(!S.tranches.find(t=>t.id===k))delete c.tr[k];});
+    c.fee=S.tranches.reduce((a,t)=>a+(+c.tr[t.id]||0),0);
+  });
+}
+function load(){
+  try{const r=localStorage.getItem(KEY);DB=r?JSON.parse(r):defaultDB();}catch(e){DB=defaultDB();}
+  const d=defaultDB();
+  for(const k in d){if(DB[k]===undefined)DB[k]=d[k];}
+  for(const k in d.settings){if(DB.settings[k]===undefined)DB.settings[k]=d.settings[k];}
+  normalizeFees();
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){toast('Impossible d\'enregistrer (mémoire du navigateur pleine ou bloquée).','err');}}
+function log(msg){DB.log.unshift({ts:new Date().toISOString(),role:ROLE,msg});if(DB.log.length>3000)DB.log.length=3000;}
+
+/* ---------- Calculs ---------- */
+function cls(id){return DB.settings.classes.find(c=>c.id===id)||{id:'',name:'(classe supprimée)',ins:0,fee:0,tr:{}};}
+function clsIndex(id){const i=DB.settings.classes.findIndex(c=>c.id===id);return i<0?999:i;}
+function stu(id){return DB.students.find(s=>s.id===id);}
+function stName(s){return s?(s.nom+' '+s.prenom):'(élève supprimé)';}
+function staffOf(id){return DB.staff.find(s=>s.id===id);}
+function activeStudents(){return DB.students.filter(s=>s.active!==false);}
+function studentDue(s){const c=cls(s.classId);return Math.max(0,(+c.ins||0)+(+c.fee||0)-(+s.remise||0));}
+function trancheDue(t,date){return t.entry||(!!t.date&&t.date<=date);}
+function dueByDate(s,date){
+  const c=cls(s.classId),ins=+c.ins||0,fee=+c.fee||0,sc=Math.max(0,fee-(+s.remise||0));
+  let sum=0;DB.settings.tranches.forEach(t=>{if(trancheDue(t,date))sum+=(c.tr&&+c.tr[t.id])||0;});
+  return Math.min(studentDue(s),ins+(fee?Math.round(sum*sc/fee):0));
+}
+function paidMap(){const m={};DB.payments.forEach(p=>{if(!p.cancelled&&p.type==='Scolarité')m[p.studentId]=(m[p.studentId]||0)+p.amount;});return m;}
+function status(s,paid,date){
+  const due=studentDue(s);
+  if(paid>=due) return {k:'solde',l:'Soldé',c:'b-ok',late:0};
+  const late=Math.max(0,dueByDate(s,date||today())-paid);
+  if(late>0) return {k:'retard',l:'En retard',c:'b-late',late};
+  return {k:'ajour',l:'À jour',c:'b-blu',late:0};
+}
+function movements(){
+  const m=[];
+  DB.payments.forEach(p=>{if(p.cancelled)return;const s=stu(p.studentId);m.push({date:p.date,acc:MODES[p.mode]||'caisse',in:p.amount,out:0,kind:'Paiement',label:'Reçu '+p.no+' – '+stName(s)+' ('+p.type+')'});});
+  DB.incomes.forEach(x=>{if(x.cancelled)return;m.push({date:x.date,acc:MODES[x.mode]||'caisse',in:x.amount,out:0,kind:'Autre recette',label:x.cat+' – '+x.label});});
+  DB.expenses.forEach(x=>{if(x.cancelled)return;m.push({date:x.date,acc:MODES[x.mode]||'caisse',in:0,out:x.amount,kind:'Dépense',label:x.cat+' – '+x.label+(x.benef?' ('+x.benef+')':'')});});
+  DB.advances.forEach(x=>{if(x.cancelled)return;const s=staffOf(x.staffId);m.push({date:x.date,acc:MODES[x.mode]||'caisse',in:0,out:x.amount,kind:'Avance sur salaire',label:'Avance – '+(s?s.nom:'?')});});
+  DB.salaries.forEach(x=>{if(x.cancelled)return;const s=staffOf(x.staffId);m.push({date:x.date,acc:MODES[x.mode]||'caisse',in:0,out:x.net,kind:'Salaire',label:'Salaire '+fmonth(x.month)+' – '+(s?s.nom:'?')});});
+  DB.transfers.forEach(x=>{if(x.cancelled)return;m.push({date:x.date,acc:x.from,in:0,out:x.amount,kind:'Virement',label:'Virement vers '+ACC[x.to]+(x.note?' – '+x.note:'')});m.push({date:x.date,acc:x.to,in:x.amount,out:0,kind:'Virement',label:'Virement depuis '+ACC[x.from]+(x.note?' – '+x.note:'')});});
+  return m.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+}
+function balances(upto){const o=DB.settings.opening,b={caisse:+o.caisse||0,banque:+o.banque||0,momo:+o.momo||0};movements().forEach(x=>{if(upto&&x.date>upto)return;b[x.acc]+=x.in-x.out;});return b;}
+
+/* ---------- Interface générique ---------- */
+function toast(msg,type){const t=document.getElementById('toast');t.textContent=msg;t.className='show '+(type||'');clearTimeout(t._h);t._h=setTimeout(()=>t.className='',3200);}
+function openModal(title,body,buttons){
+  const m=document.getElementById('modal');
+  m.innerHTML=`<div class="mbox"><div class="mhead"><h3>${esc(title)}</h3><button class="x" onclick="closeModal()" aria-label="Fermer">×</button></div><div class="mbody">${body}</div><div class="mfoot"></div></div>`;
+  const f=m.querySelector('.mfoot');
+  (buttons||[{label:'Fermer',fn:closeModal}]).forEach(b=>{const e=document.createElement('button');e.className='btn '+(b.cls||'');e.textContent=b.label;e.onclick=b.fn;f.appendChild(e);});
+  m.classList.add('open'); m.scrollTop=0;
+  const first=m.querySelector('.mbody input:not([type=hidden]),.mbody select');if(first&&window.innerWidth>700)setTimeout(()=>first.focus(),50);
+}
+function closeModal(){const m=document.getElementById('modal');m.classList.remove('open');m.innerHTML='';}
+function confirmBox(msg,fn,label){openModal('Confirmation',`<p>${msg}</p>`,[{label:'Annuler',fn:closeModal},{label:label||'Confirmer',cls:'red',fn:()=>{closeModal();fn();}}]);}
+function askText(title,msg,fn){openModal(title,`<label class="l">${esc(msg)}</label><input class="i" id="ask_t">`,[{label:'Retour',fn:closeModal},{label:'Valider',cls:'red',fn:()=>{const v=val('ask_t');if(!v)return toast('Ce champ est obligatoire','err');closeModal();fn(v);}}]);}
+function printHTML(html){document.getElementById('printArea').innerHTML=html;setTimeout(()=>window.print(),80);}
+function download(name,content,type){const b=new Blob([content],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);}
+function csv(name,rows){const s='﻿'+rows.map(r=>r.map(v=>{v=String(v==null?'':v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;}).join(';')).join('\r\n');download(name,s,'text/csv;charset=utf-8');}
+function prHead(title,sub){const S=DB.settings;return `<div class="pr-head"><div><b style="font-size:16px">${esc(S.school)}</b><br>${esc(S.address)}${S.phone?'<br>Tél. : '+esc(S.phone):''}</div><div style="text-align:right">Année scolaire ${esc(S.year)}<br>Édité le ${fdate(today())}</div></div><h2 style="text-align:center;margin:6px 0 2px">${esc(title)}</h2>${sub?`<p style="text-align:center;margin:0 0 10px">${esc(sub)}</p>`:''}`;}
+
+/* ---------- Démarrage, configuration, connexion ---------- */
+function render(){
+  const app=document.getElementById('app');
+  if(!DB.setup){app.innerHTML=viewSetup();return;}
+  if(!ROLE){app.innerHTML=viewLogin();return;}
+  const S=DB.settings;
+  const nav=Object.keys(VIEWS).map(k=>`<button class="${VIEW===k?'on':''}" onclick="go('${k}')">${VIEWS[k][1]} ${VIEWS[k][0]}</button>`).join('');
+  app.innerHTML=`<header class="top"><div class="t"><b>${esc(S.school)}</b><small>Gestion financière · ${esc(S.year)}</small></div>
+    <span class="role">${ROLE==='comptable'?'🧮':'🏛️'} ${roleName(ROLE)}${ROLE==='pca'?' · consultation':''}</span>
+    <button class="lockbtn" onclick="logout()">🔒 Quitter</button></header>
+    <nav class="tabs">${nav}</nav><main id="main">${VIEWS[VIEW][2]()}</main><div class="credit">Application réalisée par <b>Arnaud DAVO</b></div>`;
+}
+function go(v){VIEW=v;FILTER={};render();window.scrollTo(0,0);}
+function refresh(){const r=document.getElementById('res');const f=VIEWS[VIEW][3];if(r&&f)r.innerHTML=f();}
+function setF(k,v){FILTER[k]=v;refresh();}
+
+function viewSetup(){
+  return `<div class="auth"><div class="authbox">
+  <h1>🏫 Première configuration</h1>
+  <p class="mut sm">Renseignez l'école et choisissez les deux codes d'accès (4 à 8 chiffres). Le comptable gère les opérations ; le Président du conseil d'administration consulte et contrôle.</p>
+  <div class="f" style="grid-template-columns:1fr">
+   <div><label class="l">Nom de l'école *</label><input class="i" id="s_school" value="${esc(PROSPECTUS.school.name)}"></div>
+   <div><label class="l">Adresse</label><input class="i" id="s_addr" value="${esc(PROSPECTUS.school.address)}"></div>
+   <div class="row"><div class="sp"><label class="l">Téléphone</label><input class="i" id="s_tel" value="${esc(PROSPECTUS.school.phone)}"></div><div class="sp"><label class="l">Année scolaire</label><input class="i" id="s_year" value="2026-2027"></div></div>
+   <div class="row"><div class="sp"><label class="l">Code du comptable *</label><input class="i" id="s_c1" type="password" inputmode="numeric" maxlength="8"></div><div class="sp"><label class="l">Confirmer</label><input class="i" id="s_c1b" type="password" inputmode="numeric" maxlength="8"></div></div>
+   <div class="row"><div class="sp"><label class="l">Code du Président du CA *</label><input class="i" id="s_c2" type="password" inputmode="numeric" maxlength="8"></div><div class="sp"><label class="l">Confirmer</label><input class="i" id="s_c2b" type="password" inputmode="numeric" maxlength="8"></div></div>
+  </div>
+  <button class="btn pri" style="width:100%;margin-top:16px;padding:12px" onclick="doSetup()">Créer l'espace de l'école</button>${installBtn()}
+  <p class="sm mut" style="margin:16px 0 6px;text-align:center">— ou —</p>
+  <label class="btn" style="display:block;text-align:center">📂 Restaurer une sauvegarde (.json)<input type="file" accept=".json,application/json" class="hidden" onchange="importFile(this,true)"></label>
+  <p class="sm mut" style="margin-top:10px">Le Président du CA peut consulter les comptes sur son propre téléphone en restaurant ici la sauvegarde envoyée par le comptable.</p>
+  <div class="credit">Application réalisée par <b>Arnaud DAVO</b></div>
+  </div></div>`;
+}
+function doSetup(){
+  const school=val('s_school'),c1=val('s_c1'),c2=val('s_c2');
+  if(!school) return toast('Indiquez le nom de l\'école','err');
+  if(!/^\d{4,8}$/.test(c1)||!/^\d{4,8}$/.test(c2)) return toast('Les codes doivent contenir 4 à 8 chiffres','err');
+  if(c1!==val('s_c1b')||c2!==val('s_c2b')) return toast('Les codes de confirmation ne correspondent pas','err');
+  if(c1===c2) return toast('Les deux codes doivent être différents','err');
+  const S=DB.settings;S.school=school;S.address=val('s_addr');S.phone=val('s_tel');S.year=val('s_year')||S.year;
+  DB.codes={comptable:hashCode(c1),pca:hashCode(c2)};DB.setup=true;ROLE='comptable';
+  log('Création de l\'espace de l\'école');save();VIEW='params';render();
+  toast('Espace créé. Vérifiez maintenant les classes et les frais.','ok');
+}
+function viewLogin(){
+  const S=DB.settings;
+  return `<div class="auth"><div class="authbox">
+   <h1>🏫 ${esc(S.school)}</h1><p class="mut sm" style="margin-top:-4px">Gestion financière · Année ${esc(S.year)}</p>
+   <div class="rolepick">
+     <button class="${PICK==='comptable'?'on':''}" onclick="PICK='comptable';render();setTimeout(()=>document.getElementById('lg_code').focus(),30)"><span>🧮</span>Comptable</button>
+     <button class="${PICK==='pca'?'on':''}" onclick="PICK='pca';render();setTimeout(()=>document.getElementById('lg_code').focus(),30)"><span>🏛️</span>Président du CA</button>
+   </div>
+   <div class="${PICK?'':'hidden'}">
+     <label class="l">Code d'accès – ${roleName(PICK)}</label>
+     <input class="i codein" id="lg_code" type="password" inputmode="numeric" maxlength="8" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+     <button class="btn pri" style="width:100%;margin-top:12px;padding:12px" onclick="doLogin()">Entrer</button>
+   </div>
+   ${installBtn()}
+   <p class="sm mut" style="margin-top:16px">Verrouillage automatique après ${LOCK_MIN} minutes d'inactivité.</p>
+   <div class="credit">Application réalisée par <b>Arnaud DAVO</b></div>
+  </div></div>`;
+}
+function doLogin(){
+  if(Date.now()<BLOCK) return toast('Trop d\'essais. Patientez '+Math.ceil((BLOCK-Date.now())/1000)+' s.','err');
+  const c=val('lg_code');
+  if(DB.codes[PICK]&&hashCode(c)===DB.codes[PICK]){ROLE=PICK;TRIES=0;LAST=Date.now();VIEW='dash';FILTER={};log('Connexion');save();render();}
+  else{TRIES++;if(TRIES>=5){BLOCK=Date.now()+60000;TRIES=0;}toast('Code incorrect','err');const e=document.getElementById('lg_code');if(e){e.value='';e.focus();}}
+}
+function logout(auto){if(ROLE){log(auto?'Déconnexion automatique (inactivité)':'Déconnexion');save();}ROLE=null;PICK=null;closeModal();render();if(auto)toast('Session verrouillée après inactivité');}
+
+/* ---------- Tableau de bord ---------- */
+function viewDash(){
+  const S=DB.settings,t=today(),pm=paidMap(),st=activeStudents();
+  let due=0,rest=0,cashed=0,lateN=0,lateAmt=0;const late=[];
+  st.forEach(s=>{const d=studentDue(s),p=pm[s.id]||0;due+=d;rest+=Math.max(0,d-p);const x=status(s,p,t);if(x.late>0){lateN++;lateAmt+=x.late;late.push([s,x.late]);}});
+  DB.payments.forEach(p=>{if(!p.cancelled&&p.type==='Scolarité')cashed+=p.amount;});
+  const rate=due?Math.round((due-rest)/due*100):0;
+  const b=balances(),month=t.slice(0,7);
+  const mv=movements().filter(x=>x.date.slice(0,7)===month&&x.kind!=='Virement');
+  const mIn=mv.reduce((a,x)=>a+x.in,0),mOut=mv.reduce((a,x)=>a+x.out,0);
+  const byCls=S.classes.map(c=>{const ss=st.filter(s=>s.classId===c.id);const d=ss.reduce((a,s)=>a+studentDue(s),0);const r=ss.reduce((a,s)=>a+Math.max(0,studentDue(s)-(pm[s.id]||0)),0);return {c,n:ss.length,d,r,p:d?Math.round((d-r)/d*100):0};});
+  late.sort((a,b)=>b[1]-a[1]);
+  let warn='';
+  const days=S.lastBackup?Math.floor((Date.now()-new Date(S.lastBackup))/864e5):null;
+  if(canEdit()&&(days===null||days>=7)&&(DB.payments.length||DB.expenses.length)) warn=`<div class="alert warn">💾 ${days===null?'Aucune sauvegarde n\'a encore été faite.':'Dernière sauvegarde il y a '+days+' jours.'} Les données sont uniquement sur cet appareil : <button class="btn link" onclick="exportJSON()">sauvegarder maintenant</button>.</div>`;
+  const recent=movements().slice(-8).reverse();
+  const repBtn=`<div class="alert ok row" style="justify-content:space-between">📄 Rapport financier mensuel en PDF, prêt à télécharger.<span class="row"><button class="btn sm pri" onclick="downloadMonthlyPDF(today().slice(0,7))">Mois en cours</button><button class="btn sm" onclick="(()=>{const d=new Date();d.setDate(0);downloadMonthlyPDF(ymd(d).slice(0,7));})()">Mois précédent</button><button class="btn sm" onclick="SUB.rap='men';go('rapports')">Autre mois…</button></span></div>`;
+  return `${warn}${repBtn}
+  <div class="grid g4" style="margin-bottom:14px">
+   <div class="kpi blue"><small>Effectif</small><b>${st.length} élève${st.length>1?'s':''}</b></div>
+   <div class="kpi gold"><small>Scolarité attendue</small><b>${fmt(due)}</b></div>
+   <div class="kpi green"><small>Scolarité encaissée</small><b>${fmt(cashed)}</b></div>
+   <div class="kpi red"><small>Reste à recouvrer</small><b>${fmt(rest)}</b></div>
+  </div>
+  <div class="card"><div class="row"><b>Taux de recouvrement</b><span class="sp"></span><b class="big">${rate} %</b></div><div class="bar" style="margin-top:8px;height:14px"><i style="width:${rate}%"></i></div>
+   <p class="sm mut" style="margin:8px 0 0">${lateN} élève${lateN>1?'s':''} en retard selon le calendrier des tranches, pour ${fmt(lateAmt)} échus et non payés. ${lateN?`<button class="btn link" onclick="go('rapports');SUB.rap='deb';render()">Voir la liste</button>`:''}</p></div>
+  <div class="grid g2">
+   <div class="card"><h3>💰 Trésorerie</h3>
+    <div class="kv" style="font-size:15px"><span>${ACC.caisse}</span><b class="right">${fmt(b.caisse)}</b><span>${ACC.banque}</span><b class="right">${fmt(b.banque)}</b><span>${ACC.momo}</span><b class="right">${fmt(b.momo)}</b>
+    <span style="border-top:1px solid var(--bd);padding-top:6px"><b>Total disponible</b></span><b class="right big" style="border-top:1px solid var(--bd);padding-top:6px;font-size:18px">${fmt(b.caisse+b.banque+b.momo)}</b></div>
+    ${b.caisse<0||b.banque<0||b.momo<0?'<div class="alert warn" style="margin:10px 0 0">Un solde est négatif : vérifiez les soldes d\'ouverture ou les opérations.</div>':''}
+   </div>
+   <div class="card"><h3>📅 Mois de ${fmonth(month)}</h3>
+    <div class="kv" style="font-size:15px"><span>Entrées</span><b class="right" style="color:var(--pri)">${fmt(mIn)}</b><span>Sorties (dépenses, salaires, avances)</span><b class="right" style="color:var(--red)">${fmt(mOut)}</b>
+    <span style="border-top:1px solid var(--bd);padding-top:6px"><b>Solde du mois</b></span><b class="right" style="border-top:1px solid var(--bd);padding-top:6px">${fmt(mIn-mOut)}</b></div></div>
+  </div>
+  <div class="grid g2">
+   <div class="card"><h3>🏫 Recouvrement par classe</h3>
+    ${byCls.map(x=>`<div style="margin:9px 0"><div class="row sm"><b>${esc(x.c.name)}</b><span class="mut">${x.n} élève${x.n>1?'s':''}</span><span class="sp"></span><span>${x.p} %</span></div><div class="bar"><i style="width:${x.p}%"></i></div></div>`).join('')}
+   </div>
+   <div class="card"><h3>⏰ Plus gros retards</h3>
+    ${late.length?`<div class="tbl"><table><tr><th>Élève</th><th>Classe</th><th class="n">Échu impayé</th></tr>${late.slice(0,7).map(([s,l])=>`<tr><td>${esc(stName(s))}</td><td>${esc(cls(s.classId).name)}</td><td class="n" style="color:var(--red)">${fmt(l)}</td></tr>`).join('')}</table></div>`:'<div class="empty">Aucun retard 🎉</div>'}
+   </div>
+  </div>
+  <div class="card"><h3>🕘 Dernières opérations</h3>
+   ${recent.length?`<div class="tbl"><table><tr><th>Date</th><th>Opération</th><th class="hide-m">Compte</th><th class="n">Montant</th></tr>${recent.map(x=>`<tr><td>${fdate(x.date)}</td><td>${esc(x.label)}</td><td class="hide-m">${ACC[x.acc]}</td><td class="n" style="color:${x.in?'var(--pri)':'var(--red)'}">${x.in?'+'+fmt(x.in):'-'+fmt(x.out)}</td></tr>`).join('')}</table></div>`:'<div class="empty">Aucune opération enregistrée.</div>'}
+  </div>`;
+}
+
+/* ---------- Élèves ---------- */
+function viewEleves(){
+  const C=DB.settings.classes;
+  return `<div class="toolbar">
+    <input class="i" placeholder="🔍 Rechercher (nom, matricule, parent)" oninput="setF('q',this.value)">
+    <select class="i" onchange="setF('cls',this.value)"><option value="">Toutes les classes</option>${opts(C.map(c=>[c.id,c.name]))}</select>
+    <select class="i" onchange="setF('st',this.value)"><option value="">Tous (inscrits)</option><option value="retard">En retard</option><option value="ajour">À jour</option><option value="solde">Soldés</option><option value="parti">Partis / radiés</option></select>
+    ${canEdit()?`<button class="btn pri" onclick="formStudent()">＋ Nouvel élève</button>`:''}
+  </div><div id="res">${resEleves()}</div>`;
+}
+function resEleves(){
+  const q=(FILTER.q||'').toLowerCase(),c=FILTER.cls||'',f=FILTER.st||'',pm=paidMap(),t=today();
+  let rows=DB.students.filter(s=>(!c||s.classId===c)&&(!q||(s.nom+' '+s.prenom+' '+s.mat+' '+(s.parent||'')+' '+(s.tel||'')).toLowerCase().includes(q)));
+  rows=rows.filter(s=>f==='parti'?s.active===false:s.active!==false);
+  rows=rows.map(s=>({s,p:pm[s.id]||0,d:studentDue(s)})).map(r=>(r.x=status(r.s,r.p,t),r));
+  if(['retard','ajour','solde'].includes(f)) rows=rows.filter(r=>r.x.k===f);
+  rows.sort((a,b)=>clsIndex(a.s.classId)-clsIndex(b.s.classId)||stName(a.s).localeCompare(stName(b.s)));
+  if(!rows.length) return `<div class="card empty">${DB.students.length?'Aucun élève ne correspond.':'Aucun élève inscrit. '+(canEdit()?'Commencez par « Nouvel élève ».':'')}</div>`;
+  const tot=rows.reduce((a,r)=>(a.d+=r.d,a.p+=r.p,a.r+=Math.max(0,r.d-r.p),a),{d:0,p:0,r:0});
+  return `<div class="tbl"><table><thead><tr><th class="hide-m">Matricule</th><th>Élève</th><th>Classe</th><th class="n hide-m">Attendu</th><th class="n">Payé</th><th class="n">Reste</th><th>Statut</th><th></th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td class="hide-m mut">${esc(r.s.mat)}</td><td><button class="btn link" onclick="ficheStudent('${r.s.id}')">${esc(stName(r.s))}</button>${+r.s.remise?' <span class="badge b-grey" title="Réduction accordée">-'+fmt(r.s.remise)+'</span>':''}</td><td>${esc(cls(r.s.classId).name)}</td><td class="n hide-m">${fmt(r.d)}</td><td class="n">${fmt(r.p)}</td><td class="n"><b>${fmt(Math.max(0,r.d-r.p))}</b></td><td><span class="badge ${r.x.c}">${r.x.l}</span></td><td class="n">${canEdit()&&r.s.active!==false&&r.x.k!=='solde'?`<button class="btn sm pri" onclick="formPayment('${r.s.id}')">Encaisser</button>`:''}</td></tr>`).join('')}
+  </tbody><tfoot><tr><td class="hide-m"></td><td>${rows.length} élève${rows.length>1?'s':''}</td><td></td><td class="n hide-m">${fmt(tot.d)}</td><td class="n">${fmt(tot.p)}</td><td class="n">${fmt(tot.r)}</td><td colspan="2"></td></tr></tfoot></table></div>`;
+}
+function formStudent(id){
+  if(!canEdit())return;
+  const s=id?stu(id):{nom:'',prenom:'',sexe:'M',classId:FILTER.cls||DB.settings.classes[0]?.id,parent:'',tel:'',remise:0,remiseMotif:'',active:true,birth:''};
+  openModal(id?'Modifier l\'élève':'Nouvel élève',`<div class="f">
+   <div><label class="l">Nom *</label><input class="i" id="e_nom" value="${esc(s.nom)}" style="text-transform:uppercase"></div>
+   <div><label class="l">Prénoms *</label><input class="i" id="e_pre" value="${esc(s.prenom)}"></div>
+   <div><label class="l">Sexe</label><select class="i" id="e_sx">${opts([['M','Garçon'],['F','Fille']],s.sexe)}</select></div>
+   <div><label class="l">Date de naissance</label><input class="i" id="e_bd" type="date" value="${esc(s.birth||'')}"></div>
+   <div><label class="l">Classe *</label><select class="i" id="e_cl">${opts(DB.settings.classes.map(c=>[c.id,c.name+' – '+fmt((+c.ins||0)+(+c.fee||0))]),s.classId)}</select></div>
+   <div><label class="l">Parent / tuteur</label><input class="i" id="e_par" value="${esc(s.parent||'')}"></div>
+   <div><label class="l">Téléphone du parent</label><input class="i" id="e_tel" type="tel" value="${esc(s.tel||'')}" placeholder="01 XX XX XX XX"></div>
+   <div><label class="l">Réduction accordée (F)</label><input class="i" id="e_rem" type="number" inputmode="numeric" min="0" value="${+s.remise||0}"></div>
+   <div class="full"><label class="l">Motif de la réduction</label><input class="i" id="e_remm" value="${esc(s.remiseMotif||'')}" placeholder="Ex. : enfant du personnel, fratrie, bourse…"></div>
+   ${id?`<div class="full"><label class="l">Situation</label><select class="i" id="e_act">${opts([['1','Inscrit(e)'],['0','Parti(e) / radié(e)']],s.active===false?'0':'1')}</select></div>`:''}
+  </div>`,[{label:'Annuler',fn:closeModal},{label:'Enregistrer',cls:'pri',fn:()=>saveStudent(id)}]);
+}
+function saveStudent(id){
+  const nom=val('e_nom').toUpperCase(),pre=val('e_pre');
+  if(!nom||!pre) return toast('Nom et prénoms obligatoires','err');
+  const data={nom,prenom:pre,sexe:val('e_sx'),birth:val('e_bd'),classId:val('e_cl'),parent:val('e_par'),tel:val('e_tel'),remise:Math.max(0,num(val('e_rem'))),remiseMotif:val('e_remm')};
+  if(id){const s=stu(id);const before=JSON.stringify([s.classId,s.remise,s.active]);Object.assign(s,data);if(document.getElementById('e_act'))s.active=val('e_act')==='1';log('Modification élève '+s.mat+' '+stName(s)+(before!==JSON.stringify([s.classId,s.remise,s.active])?' (classe/réduction/situation modifiée)':''));}
+  else{
+    const dup=DB.students.find(s=>s.nom===nom&&s.prenom.toLowerCase()===pre.toLowerCase()&&s.active!==false);
+    if(dup&&!saveStudent._ok){saveStudent._ok=true;return toast('Un élève du même nom existe déjà. Cliquez à nouveau sur Enregistrer pour confirmer.','err');}
+    DB.settings.matSeq++;const s=Object.assign({id:uid(),mat:DB.settings.year.slice(2,4)+'-'+String(DB.settings.matSeq).padStart(4,'0'),active:true,created:today()},data);
+    DB.students.push(s);log('Inscription élève '+s.mat+' '+stName(s)+' ('+cls(s.classId).name+')');
+  }
+  saveStudent._ok=false;save();closeModal();render();toast('Élève enregistré','ok');
+}
+function ficheStudent(id){
+  const s=stu(id),c=cls(s.classId),pm=paidMap(),p=pm[id]||0,d=studentDue(s),x=status(s,p);
+  const pays=DB.payments.filter(q=>q.studentId===id).sort((a,b)=>b.seq-a.seq);
+  const tr=DB.settings.tranches,fee=+c.fee||0;let cum=+c.ins||0;const sc=Math.max(0,fee-(+s.remise||0));
+  const sched=tr.map(t=>{const amt=fee?Math.round(((c.tr&&+c.tr[t.id])||0)*sc/fee):0;cum+=amt;return `<tr><td>${esc(t.label)} <span class="mut sm">(${fmt(amt)})</span></td><td>${t.entry?'À l\'inscription':fdate(t.date)}</td><td class="n">${fmt(Math.min(cum,d))}</td><td>${p>=Math.min(cum,d)?'<span class="badge b-ok">Couvert</span>':(trancheDue(t,today())?'<span class="badge b-late">Échu</span>':'<span class="badge b-grey">À venir</span>')}</td></tr>`;}).join('');
+  openModal(stName(s),`<div class="kv"><span>Matricule</span><b>${esc(s.mat)}</b><span>Classe</span><b>${esc(c.name)}</b><span>Parent</span><b>${esc(s.parent||'—')} ${s.tel?'· '+esc(s.tel):''}</b>
+   <span>Frais généraux + écolage</span><b>${fmt((+c.ins||0)+(+c.fee||0))}</b>${+s.remise?`<span>Réduction</span><b>-${fmt(s.remise)} ${s.remiseMotif?'('+esc(s.remiseMotif)+')':''}</b>`:''}
+   <span>Total dû</span><b>${fmt(d)}</b><span>Total payé</span><b style="color:var(--pri)">${fmt(p)}</b><span>Reste à payer</span><b style="color:var(--red)">${fmt(Math.max(0,d-p))}</b><span>Statut</span><b><span class="badge ${x.c}">${x.l}</span>${x.late?' '+fmt(x.late)+' échus':''}</b></div>
+   <h4 style="margin-top:16px">Échéancier (montants cumulés)</h4><div class="tbl"><table><tr><th>Tranche</th><th>Date limite</th><th class="n">Cumul exigible</th><th></th></tr><tr><td>Frais généraux</td><td>À l'inscription</td><td class="n">${fmt(Math.min(+c.ins||0,d))}</td><td>${p>=(+c.ins||0)?'<span class="badge b-ok">Couvert</span>':'<span class="badge b-late">Dû</span>'}</td></tr>${sched}</table></div>
+   <h4 style="margin-top:16px">Versements</h4>${pays.length?`<div class="tbl"><table><tr><th>Reçu</th><th>Date</th><th>Objet</th><th class="n">Montant</th><th></th></tr>${pays.map(q=>`<tr class="${q.cancelled?'cx':''}"><td>${esc(q.no)}</td><td>${fdate(q.date)}</td><td>${esc(q.type)}${q.objet?' – '+esc(q.objet):''}</td><td class="n">${fmt(q.amount)}</td><td><button class="btn sm" onclick="showReceipt('${q.id}')">Reçu</button></td></tr>`).join('')}</table></div>`:'<p class="mut">Aucun versement.</p>'}`,
+   [{label:'Fermer',fn:closeModal}].concat(canEdit()?[{label:'Modifier',fn:()=>formStudent(id)},{label:'Encaisser',cls:'pri',fn:()=>formPayment(id)}]:[]));
+}
+
+/* ---------- Paiements & reçus ---------- */
+function viewPaiements(){
+  return `<div class="toolbar">
+   <input class="i" placeholder="🔍 N° reçu, élève, payeur" oninput="setF('q',this.value)">
+   <input class="i" type="date" title="Du" onchange="setF('d1',this.value)"><input class="i" type="date" title="Au" onchange="setF('d2',this.value)">
+   <select class="i" onchange="setF('ty',this.value)"><option value="">Tous les objets</option>${opts(DB.settings.payTypes)}</select>
+   ${canEdit()?`<button class="btn pri" onclick="formPayment()">＋ Nouveau paiement</button>`:''}
+  </div><div id="res">${resPaiements()}</div>`;
+}
+function filteredPays(){
+  const q=(FILTER.q||'').toLowerCase();
+  return DB.payments.filter(p=>{const s=stu(p.studentId);return (!FILTER.d1||p.date>=FILTER.d1)&&(!FILTER.d2||p.date<=FILTER.d2)&&(!FILTER.ty||p.type===FILTER.ty)&&(!q||(p.no+' '+stName(s)+' '+(p.payer||'')).toLowerCase().includes(q));}).sort((a,b)=>b.seq-a.seq);
+}
+function resPaiements(){
+  const rows=filteredPays();
+  if(!rows.length) return '<div class="card empty">Aucun paiement.</div>';
+  const tot=rows.filter(p=>!p.cancelled).reduce((a,p)=>a+p.amount,0);
+  const byMode={};rows.forEach(p=>{if(!p.cancelled)byMode[p.mode]=(byMode[p.mode]||0)+p.amount;});
+  return `<div class="row sm mut" style="margin-bottom:8px">${Object.keys(byMode).map(m=>`<span class="badge b-grey">${esc(m)} : ${fmt(byMode[m])}</span>`).join(' ')}<span class="sp"></span><button class="btn sm" onclick="exportPays()">⬇ Exporter (Excel)</button></div>
+  <div class="tbl"><table><thead><tr><th>N° reçu</th><th>Date</th><th>Élève</th><th class="hide-m">Classe</th><th>Objet</th><th class="hide-m">Mode</th><th class="n">Montant</th><th></th></tr></thead><tbody>
+  ${rows.map(p=>{const s=stu(p.studentId);return `<tr class="${p.cancelled?'cx':''}"><td>${esc(p.no)}</td><td>${fdate(p.date)}</td><td>${esc(stName(s))}</td><td class="hide-m">${s?esc(cls(s.classId).name):''}</td><td>${esc(p.type)}${p.objet?' <span class="mut sm">'+esc(p.objet)+'</span>':''}</td><td class="hide-m">${esc(p.mode)}</td><td class="n">${fmt(p.amount)}${editedBadge(p)}</td><td class="n"><button class="btn sm" onclick="showReceipt('${p.id}')">Reçu</button>${!p.cancelled?editBtn(`formPayment(null,'${p.id}')`):''}${canEdit()&&!p.cancelled?` <button class="btn sm ghost" title="Annuler" onclick="cancelRec('payments','${p.id}')">✖</button>`:''}${p.cancelled?' <span class="badge b-late" title="'+esc(p.cancelReason)+'">Annulé</span>':''}</td></tr>`;}).join('')}
+  </tbody><tfoot><tr><td colspan="3">${rows.length} reçu(s)</td><td class="hide-m"></td><td></td><td class="hide-m"></td><td class="n">${fmt(tot)}</td><td></td></tr></tfoot></table></div>`;
+}
+function studentOptions(filter,sel){
+  const q=(filter||'').toLowerCase();
+  return DB.settings.classes.map(c=>{const ss=DB.students.filter(s=>(s.active!==false||s.id===sel)&&s.classId===c.id&&(!q||(stName(s)+' '+s.mat).toLowerCase().includes(q))).sort((a,b)=>stName(a).localeCompare(stName(b)));
+    return ss.length?`<optgroup label="${esc(c.name)}">${ss.map(s=>`<option value="${s.id}"${s.id===sel?' selected':''}>${esc(stName(s))} (${esc(s.mat)})</option>`).join('')}</optgroup>`:'';}).join('');
+}
+let EDITPAY=null;
+function formPayment(sid,pid){
+  if(!canEdit())return;
+  const p=pid?DB.payments.find(x=>x.id===pid):null;
+  if(!p&&!activeStudents().length) return toast('Inscrivez d\'abord un élève','err');
+  if(p)sid=p.studentId; EDITPAY=p?p.id:null;
+  const v=p||{type:DB.settings.payTypes[0],objet:'',amount:'',mode:'Espèces',date:today(),payer:'',ref:''};
+  openModal(p?'Corriger le reçu '+p.no:'Nouveau paiement',`${p?'<div class="alert warn sm">La correction garde le même numéro de reçu. L\'ancienne et la nouvelle valeur sont enregistrées dans le journal visible par le Président du CA. Pensez à réimprimer le reçu.</div>':''}<div class="f">
+   <div class="full"><label class="l">Élève *</label><input class="i" placeholder="🔍 Filtrer par nom…" oninput="document.getElementById('p_st').innerHTML='<option value=&quot;&quot;>— Choisir —</option>'+studentOptions(this.value,'${sid||''}');payInfo()" style="margin-bottom:6px">
+     <select class="i" id="p_st" onchange="payInfo()"><option value="">— Choisir —</option>${studentOptions('',sid)}</select></div>
+   <div class="full" id="p_info"></div>
+   <div><label class="l">Objet *</label><select class="i" id="p_ty" onchange="payInfo()">${opts(DB.settings.payTypes,v.type)}</select></div>
+   <div><label class="l">Précision</label><input class="i" id="p_obj" placeholder="Ex. : 1re tranche" value="${esc(v.objet||'')}"></div>
+   <div><label class="l">Montant (F) *</label><input class="i" id="p_amt" type="number" inputmode="numeric" min="1" oninput="payInfo()" value="${esc(v.amount)}"></div>
+   <div><label class="l">Mode de paiement</label><select class="i" id="p_mode">${opts(Object.keys(MODES),v.mode)}</select></div>
+   <div><label class="l">Date</label><input class="i" id="p_date" type="date" value="${esc(v.date)}"></div>
+   <div><label class="l">Versé par</label><input class="i" id="p_payer" placeholder="Nom de la personne qui paie" value="${esc(v.payer||'')}"></div>
+   <div class="full"><label class="l">Référence (n° transaction, chèque…)</label><input class="i" id="p_ref" value="${esc(v.ref||'')}"></div>
+   ${whyField(p)}
+  </div>${editHistory(p)}`,[{label:'Annuler',fn:closeModal},{label:p?'Enregistrer la correction':'Enregistrer et éditer le reçu',cls:'pri',fn:()=>savePayment(pid)}]);
+  payInfo();
+}
+function payInfo(){
+  const box=document.getElementById('p_info');if(!box)return;
+  const s=stu(val('p_st'));if(!s){box.innerHTML='';return;}
+  let p=paidMap()[s.id]||0;const ep=EDITPAY&&DB.payments.find(q=>q.id===EDITPAY);if(ep&&!ep.cancelled&&ep.type==='Scolarité'&&ep.studentId===s.id)p-=ep.amount;const d=studentDue(s),r=Math.max(0,d-p),x=status(s,p),amt=num(val('p_amt'));
+  const pay=document.getElementById('p_payer');if(pay&&!pay.value&&s.parent)pay.value=s.parent;
+  let w='';if(val('p_ty')==='Scolarité'&&amt>r)w=`<div style="color:var(--red);margin-top:4px">⚠ Le montant dépasse le reste à payer (${fmt(r)}).</div>`;
+  box.innerHTML=`<div class="alert info" style="margin:0">${esc(cls(s.classId).name)} · Dû ${fmt(d)} · Payé ${fmt(p)}${ep&&ep.studentId===s.id?' (hors ce reçu)':''} · <b>Reste ${fmt(r)}</b> · <span class="badge ${x.c}">${x.l}</span>${x.late?' (échu : '+fmt(x.late)+')':''}${w}</div>`;
+}
+function savePayment(pid){
+  const sid=val('p_st'),amount=num(val('p_amt')),type=val('p_ty');
+  if(!sid) return toast('Choisissez un élève','err');
+  if(amount<=0) return toast('Montant invalide','err');
+  const s=stu(sid),old=pid?DB.payments.find(x=>x.id===pid):null;
+  let why='';if(old){why=needWhy();if(!why)return;}
+  if(type==='Scolarité'){let paid=paidMap()[sid]||0;if(old&&!old.cancelled&&old.type==='Scolarité'&&old.studentId===sid)paid-=old.amount;const r=studentDue(s)-paid;if(amount>r&&!savePayment._ok){savePayment._ok=true;return toast('Montant supérieur au reste à payer. Cliquez à nouveau pour confirmer.','err');}}
+  savePayment._ok=false;
+  const data={studentId:sid,type,objet:val('p_obj'),amount,mode:val('p_mode'),date:val('p_date')||today(),payer:val('p_payer'),ref:val('p_ref')};
+  if(old){if(!applyEdit(old,data,'reçu '+old.no,why))return;EDITPAY=null;save();closeModal();render();showReceipt(old.id);toast('Reçu corrigé – pensez à le réimprimer','ok');return;}
+  const S=DB.settings;S.receiptSeq++;
+  const p=Object.assign({id:uid(),seq:S.receiptSeq,no:'R'+S.year.slice(2,4)+'-'+String(S.receiptSeq).padStart(5,'0'),created:new Date().toISOString()},data);
+  DB.payments.push(p);log('Paiement '+p.no+' : '+fmt(amount)+' – '+stName(s)+' ('+type+', '+p.mode+')');save();closeModal();render();showReceipt(p.id);
+}
+function receiptHTML(p,copy){
+  const S=DB.settings,s=stu(p.studentId),c=s?cls(s.classId):{name:''};
+  let bal='';
+  if(p.type==='Scolarité'&&s){const d=studentDue(s);const upto=DB.payments.filter(q=>!q.cancelled&&q.type==='Scolarité'&&q.studentId===s.id&&q.seq<=p.seq).reduce((a,q)=>a+q.amount,0);
+    bal=`<tr><td>Total dû (année)</td><td><b>${fmt(d)}</b></td><td>Total versé à ce jour</td><td><b>${fmt(upto)}</b></td></tr><tr><td>Reste à payer</td><td colspan="3"><b>${fmt(Math.max(0,d-upto))}</b></td></tr>`;}
+  return `<div class="rc">${p.cancelled?'<div class="wm">ANNULÉ</div>':''}
+   <div class="hd"><div><b>${esc(S.school)}</b><br>${esc(S.address)}${S.phone?' · Tél. '+esc(S.phone):''}</div><div style="text-align:right">Année ${esc(S.year)}<br><i>${copy}</i></div></div>
+   <h2>REÇU DE PAIEMENT N° ${esc(p.no)}</h2>
+   <table style="width:100%"><tr><td style="width:24%">Date</td><td><b>${fdate(p.date)}</b></td><td style="width:22%">Mode</td><td><b>${esc(p.mode)}</b>${p.ref?' ('+esc(p.ref)+')':''}</td></tr>
+   <tr><td>Reçu de</td><td colspan="3"><b>${esc(p.payer||(s&&s.parent)||'—')}</b></td></tr>
+   <tr><td>Élève</td><td><b>${esc(stName(s))}</b></td><td>Matricule / classe</td><td><b>${s?esc(s.mat):''} · ${esc(c.name)}</b></td></tr>
+   <tr><td>Objet</td><td colspan="3"><b>${esc(p.type)}${p.objet?' – '+esc(p.objet):''}</b></td></tr>
+   ${bal}</table>
+   <div style="margin:10px 0 4px">Montant : <span class="amt">${fmt(p.amount)} CFA</span></div>
+   <div>Arrêté le présent reçu à la somme de : <b><i>${enLettres(p.amount)} francs CFA</i></b>.</div>
+   ${p.edits&&p.edits.length?`<div style="font-size:10.5px;margin-top:4px"><i>Reçu corrigé le ${fdate(p.edits[p.edits.length-1].ts)} – annule et remplace la version précédente.</i></div>`:''}
+   <div class="sig"><div>Signature du déposant</div><div>Le Comptable<br><br><br>&nbsp;</div></div></div>`;
+}
+function showReceipt(id){
+  const p=DB.payments.find(x=>x.id===id),s=stu(p.studentId);
+  const preview=receiptHTML(p,'Aperçu').replace('class="rc"','class="rc" style="font-size:13px"');
+  const btns=[{label:'Fermer',fn:closeModal},{label:'🖨 Imprimer (2 exemplaires)',cls:'pri',fn:()=>printHTML(receiptHTML(p,'Original – Parent')+'<div class="cut">✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>'+receiptHTML(p,'Copie – École'))}];
+  if(s&&s.tel&&!p.cancelled) btns.splice(1,0,{label:'📲 WhatsApp au parent',fn:()=>shareWA(p)});
+  if(canEdit()&&!p.cancelled) btns.splice(1,0,{label:'✎ Corriger',fn:()=>formPayment(null,p.id)});
+  openModal('Reçu '+p.no,`${p.cancelled?`<div class="alert warn">Reçu annulé le ${fdt(p.cancelledAt)} – motif : ${esc(p.cancelReason)}</div>`:''}<div style="overflow-x:auto">${preview}</div>${editHistory(p)}`,btns);
+}
+function phoneIntl(t){let d=String(t||'').replace(/\D/g,'');if(!d)return '';const cc=DB.settings.country||'229';if(d.startsWith('00'))d=d.slice(2);if(d.startsWith(cc)&&d.length>10)return d;return cc+d;}
+function shareWA(p){
+  const S=DB.settings,s=stu(p.studentId);let msg=`${S.school}\nReçu N° ${p.no} du ${fdate(p.date)}\nÉlève : ${stName(s)} (${cls(s.classId).name})\nObjet : ${p.type}${p.objet?' – '+p.objet:''}\nMontant reçu : ${fmt(p.amount)} CFA (${p.mode})`;
+  if(p.type==='Scolarité'){const d=studentDue(s);const upto=DB.payments.filter(q=>!q.cancelled&&q.type==='Scolarité'&&q.studentId===s.id&&q.seq<=p.seq).reduce((a,q)=>a+q.amount,0);msg+=`\nTotal versé : ${fmt(upto)}\nReste à payer : ${fmt(Math.max(0,d-upto))}`;}
+  msg+='\nMerci pour votre confiance.';
+  window.open('https://wa.me/'+phoneIntl(s.tel)+'?text='+encodeURIComponent(msg),'_blank');
+}
+function exportPays(){csv('paiements.csv',[['N° reçu','Date','Matricule','Élève','Classe','Objet','Précision','Mode','Montant','Versé par','Référence','Annulé']].concat(filteredPays().map(p=>{const s=stu(p.studentId);return [p.no,fdate(p.date),s?s.mat:'',stName(s),s?cls(s.classId).name:'',p.type,p.objet,p.mode,p.amount,p.payer,p.ref,p.cancelled?'OUI – '+p.cancelReason:''];})));}
+
+/* ---------- Correction (traçable) ---------- */
+const LBL={studentId:'Élève',type:'Objet',objet:'Précision',amount:'Montant',mode:'Mode',date:'Date',payer:'Versé par',ref:'Référence',cat:'Catégorie',label:'Libellé',benef:'Bénéficiaire',staffId:'Bénéficiaire',note:'Note',base:'Base',primes:'Primes',otherDed:'Autres retenues',net:'Net',from:'De',to:'Vers'};
+function showV(k,v){if(['amount','base','primes','otherDed','net'].includes(k))return fmt(v);if(k==='date')return fdate(v);if(k==='studentId')return stName(stu(v));if(k==='staffId'){const s=staffOf(v);return s?s.nom:'?';}if(k==='from'||k==='to')return ACC[v];return v===''||v==null?'(vide)':String(v);}
+function applyEdit(r,data,what,why){
+  const ch=[];for(const k in data){const a=r[k],b=data[k];if(String(a==null?'':a)!==String(b==null?'':b))ch.push((LBL[k]||k)+' : '+showV(k,a)+' → '+showV(k,b));}
+  if(!ch.length){toast('Aucune modification');return false;}
+  r.edits=r.edits||[];r.edits.push({ts:new Date().toISOString(),role:ROLE,changes:ch,why});Object.assign(r,data);
+  log('CORRECTION '+what+' – '+ch.join(' ; ')+' – motif : '+why);return true;
+}
+function whyField(r){return r?`<div class="full"><label class="l">Motif de la correction *</label><input class="i" id="ed_why" placeholder="Ex. : erreur de montant, mauvais élève…"></div>`:'';}
+function needWhy(){const w=val('ed_why');if(!w)toast('Indiquez le motif de la correction','err');return w;}
+function editedBadge(r){return r&&r.edits&&r.edits.length?` <span class="badge b-blu" title="${esc(r.edits.map(e=>fdt(e.ts)+' : '+e.changes.join(' ; ')+' (motif : '+e.why+')').join('\n'))}">Corrigé</span>`:'';}
+function editHistory(r){return r&&r.edits&&r.edits.length?`<div class="alert info sm" style="margin-top:10px"><b>Historique des corrections</b><br>${r.edits.map(e=>fdt(e.ts)+' ('+roleName(e.role)+') : '+esc(e.changes.join(' ; '))+' – <i>motif : '+esc(e.why)+'</i>').join('<br>')}</div>`:'';}
+function editBtn(fn){return canEdit()?` <button class="btn sm" title="Modifier" onclick="${fn}">✎</button>`:'';}
+
+/* ---------- Annulation (traçable) ---------- */
+function cancelRec(coll,id){
+  if(!canEdit())return;
+  const r=DB[coll].find(x=>x.id===id);
+  if(coll==='advances'&&r.settledIn) return toast('Cette avance a déjà été retenue sur un salaire : annulez d\'abord ce salaire.','err');
+  askText('Annuler cette opération','Motif de l\'annulation (obligatoire). L\'opération restera visible, barrée, dans l\'historique.',reason=>{
+    r.cancelled=true;r.cancelReason=reason;r.cancelledAt=new Date().toISOString();
+    if(coll==='salaries')DB.advances.forEach(a=>{if(a.settledIn===id)a.settledIn=null;});
+    const lbl={payments:'reçu '+r.no,expenses:'dépense « '+r.label+' »',incomes:'recette « '+r.label+' »',transfers:'virement',salaries:'salaire',advances:'avance'}[coll];
+    log('ANNULATION '+lbl+' ('+fmt(r.amount||r.net)+') – motif : '+reason);save();closeModal();render();toast('Opération annulée');
+  });
+}
+
+/* ---------- Dépenses ---------- */
+function viewDepenses(){
+  return `<div class="toolbar">
+   <input class="i" placeholder="🔍 Libellé, bénéficiaire, n° pièce" oninput="setF('q',this.value)">
+   <input class="i" type="month" title="Mois" onchange="setF('m',this.value)">
+   <select class="i" onchange="setF('cat',this.value)"><option value="">Toutes catégories</option>${opts(DB.settings.expenseCats)}</select>
+   ${canEdit()?`<button class="btn pri" onclick="formExpense()">＋ Nouvelle dépense</button>`:''}
+  </div><div id="res">${resDepenses()}</div>`;
+}
+function filteredExp(){const q=(FILTER.q||'').toLowerCase();return DB.expenses.filter(x=>(!FILTER.m||x.date.slice(0,7)===FILTER.m)&&(!FILTER.cat||x.cat===FILTER.cat)&&(!q||(x.label+' '+(x.benef||'')+' '+(x.ref||'')).toLowerCase().includes(q))).sort((a,b)=>a.date<b.date?1:-1);}
+function resDepenses(){
+  const rows=filteredExp();
+  if(!rows.length) return '<div class="card empty">Aucune dépense.</div>';
+  const ok=rows.filter(x=>!x.cancelled),tot=ok.reduce((a,x)=>a+x.amount,0),bc={};ok.forEach(x=>bc[x.cat]=(bc[x.cat]||0)+x.amount);
+  return `<div class="card"><div class="row"><b>Répartition par catégorie</b><span class="sp"></span><button class="btn sm" onclick="exportExp()">⬇ Exporter (Excel)</button></div>
+   ${Object.entries(bc).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div style="margin:7px 0"><div class="row sm"><span>${esc(k)}</span><span class="sp"></span><b>${fmt(v)}</b><span class="mut">${Math.round(v/tot*100)} %</span></div><div class="bar"><i style="width:${v/tot*100}%;background:var(--acc)"></i></div></div>`).join('')}</div>
+  <div class="tbl"><table><thead><tr><th>Date</th><th>Catégorie</th><th>Libellé</th><th class="hide-m">Bénéficiaire</th><th class="hide-m">Mode</th><th class="hide-m">Pièce</th><th class="n">Montant</th><th></th></tr></thead><tbody>
+  ${rows.map(x=>`<tr class="${x.cancelled?'cx':''}"><td>${fdate(x.date)}</td><td>${esc(x.cat)}</td><td>${esc(x.label)}</td><td class="hide-m">${esc(x.benef||'')}</td><td class="hide-m">${esc(x.mode)}</td><td class="hide-m">${esc(x.ref||'')}</td><td class="n">${fmt(x.amount)}${editedBadge(x)}</td><td class="n" style="white-space:nowrap">${!x.cancelled?editBtn(`formExpense('${x.id}')`):''}${canEdit()&&!x.cancelled?` <button class="btn sm ghost" title="Annuler" onclick="cancelRec('expenses','${x.id}')">✖</button>`:''}${x.cancelled?'<span class="badge b-late" title="'+esc(x.cancelReason)+'">Annulée</span>':''}</td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="3">${ok.length} dépense(s)</td><td class="hide-m" colspan="3"></td><td class="n">${fmt(tot)}</td><td></td></tr></tfoot></table></div>`;
+}
+function formExpense(id){
+  if(!canEdit())return;
+  const r=id?DB.expenses.find(x=>x.id===id):null,v=r||{date:today(),cat:DB.settings.expenseCats[0],label:'',amount:'',mode:'Espèces',benef:'',ref:''};
+  const cats=DB.settings.expenseCats.includes(v.cat)?DB.settings.expenseCats:DB.settings.expenseCats.concat([v.cat]);
+  openModal(r?'Corriger la dépense':'Nouvelle dépense',`<div class="f">
+   <div><label class="l">Date</label><input class="i" id="x_date" type="date" value="${esc(v.date)}"></div>
+   <div><label class="l">Catégorie *</label><select class="i" id="x_cat">${opts(cats,v.cat)}</select></div>
+   <div class="full"><label class="l">Libellé *</label><input class="i" id="x_lab" placeholder="Ex. : Achat de craies et cahiers de préparation" value="${esc(v.label)}"></div>
+   <div><label class="l">Montant (F) *</label><input class="i" id="x_amt" type="number" inputmode="numeric" min="1" value="${esc(v.amount)}"></div>
+   <div><label class="l">Payé par</label><select class="i" id="x_mode">${opts(Object.keys(MODES),v.mode)}</select></div>
+   <div><label class="l">Bénéficiaire / fournisseur</label><input class="i" id="x_ben" value="${esc(v.benef||'')}"></div>
+   <div><label class="l">N° de facture / pièce</label><input class="i" id="x_ref" value="${esc(v.ref||'')}"></div>
+   ${whyField(r)}
+  </div>${editHistory(r)}`,[{label:'Annuler',fn:closeModal},{label:r?'Enregistrer la correction':'Enregistrer',cls:'pri',fn:()=>{
+    const amt=num(val('x_amt')),lab=val('x_lab');if(!lab||amt<=0)return toast('Libellé et montant obligatoires','err');
+    const data={date:val('x_date')||today(),cat:val('x_cat'),label:lab,amount:amt,mode:val('x_mode'),benef:val('x_ben'),ref:val('x_ref')};
+    if(r){const why=needWhy();if(!why)return;if(!applyEdit(r,data,'dépense « '+r.label+' »',why))return;save();closeModal();render();toast('Dépense corrigée','ok');return;}
+    const x=Object.assign({id:uid(),created:new Date().toISOString()},data);
+    const b=balances()[MODES[x.mode]];
+    DB.expenses.push(x);log('Dépense '+fmt(amt)+' – '+x.cat+' : '+lab);save();closeModal();render();
+    toast(b-amt<0?'Dépense enregistrée – attention, le solde '+ACC[MODES[x.mode]]+' devient négatif':'Dépense enregistrée',b-amt<0?'err':'ok');}}]);
+}
+function exportExp(){csv('depenses.csv',[['Date','Catégorie','Libellé','Bénéficiaire','Mode','Pièce','Montant','Annulée']].concat(filteredExp().map(x=>[fdate(x.date),x.cat,x.label,x.benef,x.mode,x.ref,x.amount,x.cancelled?'OUI – '+x.cancelReason:''])));}
+
+/* ---------- Personnel & salaires ---------- */
+function viewPersonnel(){
+  const sub=SUB.per||'sal';
+  const tabs=[['sal','Salaires du mois'],['adv','Avances'],['staff','Personnel']].map(t=>`<button class="${sub===t[0]?'on':''}" onclick="SUB.per='${t[0]}';render()">${t[1]}</button>`).join('');
+  let body='';
+  if(sub==='staff'){
+    const rows=DB.staff.slice().sort((a,b)=>(b.active!==false)-(a.active!==false)||a.nom.localeCompare(b.nom));
+    body=`<div class="toolbar"><span class="sp"></span>${canEdit()?'<button class="btn pri" onclick="formStaff()">＋ Ajouter un membre</button>':''}</div>
+    ${rows.length?`<div class="tbl"><table><tr><th>Nom</th><th>Poste</th><th class="hide-m">Téléphone</th><th class="n">Salaire de base</th><th>Situation</th><th></th></tr>${rows.map(s=>`<tr><td>${esc(s.nom)}</td><td>${esc(s.poste)}${s.classe?' <span class="mut sm">('+esc(s.classe)+')</span>':''}</td><td class="hide-m">${esc(s.tel||'')}</td><td class="n">${fmt(s.base)}</td><td>${s.active===false?'<span class="badge b-grey">Parti</span>':'<span class="badge b-ok">En poste</span>'}</td><td class="n">${canEdit()?`<button class="btn sm" onclick="formStaff('${s.id}')">Modifier</button>`:''}</td></tr>`).join('')}
+    <tfoot><tr><td colspan="3">Masse salariale de base (en poste)</td><td class="n">${fmt(DB.staff.filter(s=>s.active!==false).reduce((a,s)=>a+(+s.base||0),0))}</td><td colspan="2"></td></tr></tfoot></table></div>`:'<div class="card empty">Aucun membre du personnel enregistré.</div>'}`;
+  } else if(sub==='adv'){
+    const rows=DB.advances.slice().sort((a,b)=>a.date<b.date?1:-1);
+    body=`<div class="toolbar"><span class="mut sm">Les avances non retenues sont proposées automatiquement en retenue lors du paiement du salaire suivant.</span><span class="sp"></span>${canEdit()?'<button class="btn pri" onclick="formAdvance()">＋ Nouvelle avance</button>':''}</div>
+    ${rows.length?`<div class="tbl"><table><tr><th>Date</th><th>Bénéficiaire</th><th class="hide-m">Motif</th><th class="hide-m">Mode</th><th class="n">Montant</th><th>État</th><th></th></tr>${rows.map(a=>{const s=staffOf(a.staffId);const sal=a.settledIn?DB.salaries.find(x=>x.id===a.settledIn):null;return `<tr class="${a.cancelled?'cx':''}"><td>${fdate(a.date)}</td><td>${esc(s?s.nom:'?')}</td><td class="hide-m">${esc(a.note||'')}</td><td class="hide-m">${esc(a.mode)}</td><td class="n">${fmt(a.amount)}${editedBadge(a)}</td><td>${a.cancelled?'<span class="badge b-late">Annulée</span>':sal?'<span class="badge b-ok">Retenue ('+fmonth(sal.month)+')</span>':'<span class="badge b-mid">À retenir</span>'}</td><td class="n" style="white-space:nowrap">${!a.cancelled&&!a.settledIn?editBtn(`formAdvance('${a.id}')`):''}${canEdit()&&!a.cancelled&&!a.settledIn?` <button class="btn sm ghost" onclick="cancelRec('advances','${a.id}')">✖</button>`:''}</td></tr>`;}).join('')}</table></div>`:'<div class="card empty">Aucune avance.</div>'}`;
+  } else {
+    const m=FILTER.month||today().slice(0,7);
+    const act=DB.staff.filter(s=>s.active!==false);
+    const sal=DB.salaries.filter(x=>x.month===m&&!x.cancelled);
+    const tot=sal.reduce((a,x)=>(a.b+=x.base,a.p+=x.primes,a.r+=x.advDed+x.otherDed,a.n+=x.net,a),{b:0,p:0,r:0,n:0});
+    const extra=DB.salaries.filter(x=>x.month===m&&!x.cancelled&&!act.find(s=>s.id===x.staffId));
+    body=`<div class="toolbar"><label class="l" style="margin:0">Mois :</label><input class="i" type="month" value="${m}" style="max-width:190px" onchange="FILTER.month=this.value;render()"><span class="sp"></span>
+     <button class="btn" onclick="printSalaries('${m}')">🖨 État des salaires</button></div>
+     ${act.length?`<div class="tbl"><table><tr><th>Nom</th><th class="hide-m">Poste</th><th class="n">Base</th><th class="n hide-m">Primes</th><th class="n hide-m">Retenues</th><th class="n">Net payé</th><th>État</th><th></th></tr>
+     ${act.concat(extra.map(x=>staffOf(x.staffId)).filter(Boolean)).map(s=>{const x=sal.find(y=>y.staffId===s.id);return `<tr><td>${esc(s.nom)}</td><td class="hide-m">${esc(s.poste)}</td><td class="n">${fmt(x?x.base:s.base)}</td><td class="n hide-m">${x?fmt(x.primes):''}</td><td class="n hide-m">${x?fmt(x.advDed+x.otherDed):''}</td><td class="n"><b>${x?fmt(x.net):''}</b>${editedBadge(x)}</td><td>${x?'<span class="badge b-ok">Payé le '+fdate(x.date)+'</span>':'<span class="badge b-mid">Non payé</span>'}</td><td class="n">${x?`<button class="btn sm" onclick="printPayslip('${x.id}')">Bulletin</button>${editBtn(`formSalary(null,null,'${x.id}')`)}${canEdit()?` <button class="btn sm ghost" onclick="cancelRec('salaries','${x.id}')">✖</button>`:''}`:(canEdit()?`<button class="btn sm pri" onclick="formSalary('${s.id}','${m}')">Payer</button>`:'')}</td></tr>`;}).join('')}
+     <tfoot><tr><td>Total payé (${sal.length}/${act.length})</td><td class="hide-m"></td><td class="n">${fmt(tot.b)}</td><td class="n hide-m">${fmt(tot.p)}</td><td class="n hide-m">${fmt(tot.r)}</td><td class="n">${fmt(tot.n)}</td><td colspan="2"></td></tr></tfoot></table></div>`
+     :`<div class="card empty">Ajoutez d'abord le personnel (onglet « Personnel »).</div>`}`;
+  }
+  return `<div class="subtabs">${tabs}</div>${body}`;
+}
+function formStaff(id){
+  if(!canEdit())return;
+  const s=id?staffOf(id):{nom:'',poste:DB.settings.posts[1],classe:'',tel:'',base:0,active:true,hired:''};
+  openModal(id?'Modifier':'Nouveau membre du personnel',`<div class="f">
+   <div class="full"><label class="l">Nom et prénoms *</label><input class="i" id="m_nom" value="${esc(s.nom)}"></div>
+   <div><label class="l">Poste</label><select class="i" id="m_post">${opts(DB.settings.posts,s.poste)}</select></div>
+   <div><label class="l">Classe tenue</label><select class="i" id="m_cl"><option value="">—</option>${opts(DB.settings.classes.map(c=>c.name),s.classe)}</select></div>
+   <div><label class="l">Téléphone</label><input class="i" id="m_tel" type="tel" value="${esc(s.tel||'')}"></div>
+   <div><label class="l">Salaire mensuel de base (F) *</label><input class="i" id="m_base" type="number" inputmode="numeric" value="${+s.base||''}"></div>
+   <div><label class="l">Date d'entrée</label><input class="i" id="m_hire" type="date" value="${esc(s.hired||'')}"></div>
+   ${id?`<div><label class="l">Situation</label><select class="i" id="m_act">${opts([['1','En poste'],['0','Parti(e)']],s.active===false?'0':'1')}</select></div>`:''}
+  </div>`,[{label:'Annuler',fn:closeModal},{label:'Enregistrer',cls:'pri',fn:()=>{
+    const nom=val('m_nom');if(!nom)return toast('Nom obligatoire','err');
+    const d={nom,poste:val('m_post'),classe:val('m_cl'),tel:val('m_tel'),base:num(val('m_base')),hired:val('m_hire')};
+    if(id){const old=s.base;Object.assign(s,d);if(document.getElementById('m_act'))s.active=val('m_act')==='1';log('Modification personnel '+nom+(old!==d.base?' (salaire de base '+fmt(old)+' → '+fmt(d.base)+')':''));}
+    else{DB.staff.push(Object.assign({id:uid(),active:true},d));log('Ajout personnel '+nom+' – '+d.poste+' – base '+fmt(d.base));}
+    save();closeModal();render();toast('Enregistré','ok');}}]);
+}
+function formAdvance(id){
+  if(!canEdit())return;
+  const r=id?DB.advances.find(x=>x.id===id):null;
+  if(r&&r.settledIn)return toast('Avance déjà retenue sur un salaire : corrigez ou annulez d\'abord ce salaire.','err');
+  const act=DB.staff.filter(s=>s.active!==false||(r&&s.id===r.staffId));if(!act.length)return toast('Ajoutez d\'abord le personnel','err');
+  const v=r||{staffId:act[0].id,amount:'',date:today(),mode:'Espèces',note:''};
+  openModal(r?'Corriger l\'avance':'Nouvelle avance sur salaire',`<div class="f">
+   <div class="full"><label class="l">Bénéficiaire *</label><select class="i" id="a_st">${opts(act.map(s=>[s.id,s.nom+' – '+s.poste]),v.staffId)}</select></div>
+   <div><label class="l">Montant (F) *</label><input class="i" id="a_amt" type="number" inputmode="numeric" value="${esc(v.amount)}"></div>
+   <div><label class="l">Date</label><input class="i" id="a_date" type="date" value="${esc(v.date)}"></div>
+   <div><label class="l">Mode</label><select class="i" id="a_mode">${opts(Object.keys(MODES),v.mode)}</select></div>
+   <div><label class="l">Motif</label><input class="i" id="a_note" value="${esc(v.note||'')}"></div>
+   ${whyField(r)}
+  </div>${editHistory(r)}`,[{label:'Annuler',fn:closeModal},{label:r?'Enregistrer la correction':'Enregistrer',cls:'pri',fn:()=>{
+    const amt=num(val('a_amt'));if(amt<=0)return toast('Montant invalide','err');
+    const data={staffId:val('a_st'),amount:amt,date:val('a_date')||today(),mode:val('a_mode'),note:val('a_note')};
+    if(r){const why=needWhy();if(!why)return;if(!applyEdit(r,data,'avance',why))return;save();closeModal();render();toast('Avance corrigée','ok');return;}
+    const a=Object.assign({id:uid(),settledIn:null},data);
+    DB.advances.push(a);log('Avance '+fmt(amt)+' à '+staffOf(a.staffId).nom);save();closeModal();render();toast('Avance enregistrée','ok');}}]);
+}
+function formSalary(sid,month,xid){
+  if(!canEdit())return;
+  const r=xid?DB.salaries.find(x=>x.id===xid):null;
+  if(r){sid=r.staffId;month=r.month;}
+  const s=staffOf(sid),pend=r?[]:DB.advances.filter(a=>a.staffId===sid&&!a.cancelled&&!a.settledIn),adv=r?r.advDed:pend.reduce((x,a)=>x+a.amount,0);
+  const v=r||{base:+s.base||0,primes:0,otherDed:0,mode:'Espèces',date:today(),note:''};
+  openModal((r?'Corriger le salaire – ':'Paiement du salaire – ')+s.nom,`<p class="mut" style="margin-top:0">${esc(s.poste)} · ${fmonth(month)}</p><div class="f">
+   <div><label class="l">Salaire de base</label><input class="i" id="sl_b" type="number" value="${v.base}" oninput="salNet()"></div>
+   <div><label class="l">Primes / heures sup.</label><input class="i" id="sl_p" type="number" value="${v.primes}" oninput="salNet()"></div>
+   <div><label class="l">Retenue avances${pend.length?' ('+pend.length+' en cours)':''}</label><input class="i" id="sl_a" type="number" value="${adv}" readonly style="background:#f4f6f5"></div>
+   <div><label class="l">Autres retenues (absences…)</label><input class="i" id="sl_o" type="number" value="${v.otherDed}" oninput="salNet()"></div>
+   <div><label class="l">Mode</label><select class="i" id="sl_m">${opts(Object.keys(MODES),v.mode)}</select></div>
+   <div><label class="l">Date du paiement</label><input class="i" id="sl_d" type="date" value="${esc(v.date)}"></div>
+   <div class="full"><label class="l">Observation</label><input class="i" id="sl_n" value="${esc(v.note||'')}"></div>
+   ${whyField(r)}
+   <div class="full alert ok" style="margin:0">Net à payer : <b id="sl_net" style="font-size:18px"></b></div>
+   ${r&&r.advDed?'<div class="full sm mut">La retenue sur avances ne se corrige pas ici : pour la changer, annulez ce salaire (les avances redeviennent « à retenir ») puis refaites le paiement.</div>':''}
+  </div>${editHistory(r)}`,[{label:'Annuler',fn:closeModal},{label:r?'Enregistrer la correction':'Valider le paiement',cls:'pri',fn:()=>{
+    const b=num(val('sl_b')),p=num(val('sl_p')),a=num(val('sl_a')),o=num(val('sl_o')),net=b+p-a-o;
+    if(net<0)return toast('Le net à payer est négatif','err');
+    const data={base:b,primes:p,otherDed:o,net,mode:val('sl_m'),date:val('sl_d')||today(),note:val('sl_n')};
+    if(r){const why=needWhy();if(!why)return;if(!applyEdit(r,data,'salaire '+fmonth(month)+' – '+s.nom,why))return;save();closeModal();render();toast('Salaire corrigé','ok');return;}
+    if(DB.salaries.find(x=>x.staffId===sid&&x.month===month&&!x.cancelled))return toast('Salaire déjà payé pour ce mois','err');
+    const x=Object.assign({id:uid(),staffId:sid,month,advDed:a,advIds:pend.map(q=>q.id)},data);
+    DB.salaries.push(x);pend.forEach(q=>q.settledIn=x.id);log('Salaire '+fmonth(month)+' – '+s.nom+' : net '+fmt(net));save();closeModal();render();toast('Salaire enregistré','ok');}}]);
+  salNet();
+}
+function salNet(){const e=document.getElementById('sl_net');if(e)e.textContent=fmt(num(val('sl_b'))+num(val('sl_p'))-num(val('sl_a'))-num(val('sl_o')));}
+function printSalaries(m){
+  const sal=DB.salaries.filter(x=>x.month===m&&!x.cancelled);
+  if(!sal.length)return toast('Aucun salaire payé pour ce mois','err');
+  const t=sal.reduce((a,x)=>(a.b+=x.base,a.p+=x.primes,a.a+=x.advDed,a.o+=x.otherDed,a.n+=x.net,a),{b:0,p:0,a:0,o:0,n:0});
+  printHTML(prHead('ÉTAT DES SALAIRES',fmonth(m))+`<table class="pr-tbl"><tr><th>N°</th><th>Nom et prénoms</th><th>Poste</th><th>Base</th><th>Primes</th><th>Ret. avances</th><th>Autres ret.</th><th>Net payé</th><th>Mode</th><th>Émargement</th></tr>
+  ${sal.map((x,i)=>{const s=staffOf(x.staffId)||{};return `<tr><td>${i+1}</td><td>${esc(s.nom)}</td><td>${esc(s.poste)}</td><td align="right">${fmt(x.base)}</td><td align="right">${fmt(x.primes)}</td><td align="right">${fmt(x.advDed)}</td><td align="right">${fmt(x.otherDed)}</td><td align="right"><b>${fmt(x.net)}</b></td><td>${esc(x.mode)}</td><td style="width:90px"></td></tr>`;}).join('')}
+  <tr><th colspan="3">TOTAL</th><th align="right">${fmt(t.b)}</th><th align="right">${fmt(t.p)}</th><th align="right">${fmt(t.a)}</th><th align="right">${fmt(t.o)}</th><th align="right">${fmt(t.n)}</th><th colspan="2"></th></tr></table>
+  <p>Arrêté le présent état à la somme nette de <b>${enLettres(t.n)} francs CFA</b>.</p><div class="sig"><div>Le Comptable</div><div>Le Président du Conseil d'administration</div></div>`);
+}
+function printPayslip(id){
+  const x=DB.salaries.find(y=>y.id===id),s=staffOf(x.staffId)||{};
+  printHTML(prHead('BULLETIN DE PAIE',fmonth(x.month))+`<table class="pr-tbl" style="max-width:520px;margin:0 auto"><tr><td>Nom et prénoms</td><td><b>${esc(s.nom)}</b></td></tr><tr><td>Poste</td><td>${esc(s.poste)}${s.classe?' ('+esc(s.classe)+')':''}</td></tr>
+  <tr><td>Salaire de base</td><td align="right">${fmt(x.base)}</td></tr><tr><td>Primes / heures sup.</td><td align="right">${fmt(x.primes)}</td></tr><tr><td>Retenue sur avances</td><td align="right">-${fmt(x.advDed)}</td></tr><tr><td>Autres retenues</td><td align="right">-${fmt(x.otherDed)}</td></tr>
+  <tr><th>NET PAYÉ</th><th align="right">${fmt(x.net)}</th></tr><tr><td>Payé le</td><td>${fdate(x.date)} – ${esc(x.mode)}</td></tr>${x.note?`<tr><td>Observation</td><td>${esc(x.note)}</td></tr>`:''}</table>
+  <p style="text-align:center">Soit <b>${enLettres(x.net)} francs CFA</b>.</p><div class="sig"><div>Signature de l'employé(e)</div><div>Le Comptable</div></div>`);
+}
+
+/* ---------- Caisse & banque ---------- */
+function viewCaisse(){
+  const b=balances();
+  return `<div class="grid g4" style="margin-bottom:14px">
+    <div class="kpi green"><small>${ACC.caisse}</small><b>${fmt(b.caisse)}</b></div>
+    <div class="kpi blue"><small>${ACC.banque}</small><b>${fmt(b.banque)}</b></div>
+    <div class="kpi gold"><small>${ACC.momo}</small><b>${fmt(b.momo)}</b></div>
+    <div class="kpi"><small>Total disponible</small><b>${fmt(b.caisse+b.banque+b.momo)}</b></div></div>
+  <div class="toolbar">
+   <select class="i" onchange="setF('acc',this.value)"><option value="">Tous les comptes</option>${opts(Object.entries(ACC))}</select>
+   <input class="i" type="date" title="Du" onchange="setF('d1',this.value)"><input class="i" type="date" title="Au" onchange="setF('d2',this.value)">
+   ${canEdit()?`<button class="btn" onclick="formIncome()">＋ Autre recette</button><button class="btn" onclick="formTransfer()">⇄ Virement interne</button>`:''}
+   <button class="btn" onclick="exportJournal()">⬇ Excel</button><button class="btn" onclick="printJournal()">🖨</button>
+  </div>
+  <p class="sm mut" style="margin-top:-4px">« Autre recette » : dons, subventions, cotisations APE… « Virement interne » : versement de la caisse à la banque, retrait, etc.</p>
+  <div id="res">${resCaisse()}</div>`;
+}
+function journalRows(){
+  const acc=FILTER.acc||'',d1=FILTER.d1||'',d2=FILTER.d2||'',o=DB.settings.opening;
+  let run=acc?(+o[acc]||0):(+o.caisse||0)+(+o.banque||0)+(+o.momo||0);
+  const out=[];let opening=run;
+  movements().forEach(x=>{if(acc&&x.acc!==acc)return;if(!acc&&x.kind==='Virement')return;
+    if(d1&&x.date<d1){run+=x.in-x.out;opening=run;return;}
+    run+=x.in-x.out;if(d2&&x.date>d2)return;out.push(Object.assign({run},x));});
+  return {rows:out,opening};
+}
+function resCaisse(){
+  const {rows,opening}=journalRows();
+  const ti=rows.reduce((a,x)=>a+x.in,0),to=rows.reduce((a,x)=>a+x.out,0);
+  return `<div class="tbl"><table><thead><tr><th>Date</th><th>Nature</th><th>Libellé</th>${FILTER.acc?'':'<th class="hide-m">Compte</th>'}<th class="n">Entrée</th><th class="n">Sortie</th><th class="n">Solde</th></tr></thead><tbody>
+  <tr><td></td><td colspan="${FILTER.acc?2:3}"><i>Solde de départ${FILTER.d1?' au '+fdate(FILTER.d1):' (ouverture)'}</i></td><td></td><td></td><td class="n"><b>${fmt(opening)}</b></td></tr>
+  ${rows.slice().reverse().map(x=>`<tr><td>${fdate(x.date)}</td><td><span class="badge ${x.in?'b-ok':'b-mid'}">${esc(x.kind)}</span></td><td>${esc(x.label)}</td>${FILTER.acc?'':`<td class="hide-m">${ACC[x.acc]}</td>`}<td class="n" style="color:var(--pri)">${x.in?fmt(x.in):''}</td><td class="n" style="color:var(--red)">${x.out?fmt(x.out):''}</td><td class="n">${fmt(x.run)}</td></tr>`).join('')}
+  </tbody><tfoot><tr><td colspan="${FILTER.acc?3:4}">${rows.length} opération(s)${FILTER.acc?'':' (virements internes masqués)'}</td><td class="n">${fmt(ti)}</td><td class="n">${fmt(to)}</td><td class="n">${fmt(opening+ti-to)}</td></tr></tfoot></table></div>
+  ${canEdit()?resOther():''}`;
+}
+function resOther(){
+  const inc=DB.incomes.slice().reverse(),tr=DB.transfers.slice().reverse();
+  if(!inc.length&&!tr.length)return '';
+  return `<div class="grid g2" style="margin-top:14px">
+   <div class="card"><h4>Autres recettes</h4>${inc.length?`<table>${inc.map(x=>`<tr class="${x.cancelled?'cx':''}"><td>${fdate(x.date)}</td><td>${esc(x.cat)} – ${esc(x.label)}</td><td class="n">${fmt(x.amount)}${editedBadge(x)}</td><td style="white-space:nowrap">${!x.cancelled?editBtn(`formIncome('${x.id}')`)+` <button class="btn sm ghost" onclick="cancelRec('incomes','${x.id}')">✖</button>`:''}</td></tr>`).join('')}</table>`:'<p class="mut">Aucune.</p>'}</div>
+   <div class="card"><h4>Virements internes</h4>${tr.length?`<table>${tr.map(x=>`<tr class="${x.cancelled?'cx':''}"><td>${fdate(x.date)}</td><td>${ACC[x.from]} → ${ACC[x.to]}</td><td class="n">${fmt(x.amount)}${editedBadge(x)}</td><td style="white-space:nowrap">${!x.cancelled?editBtn(`formTransfer('${x.id}')`)+` <button class="btn sm ghost" onclick="cancelRec('transfers','${x.id}')">✖</button>`:''}</td></tr>`).join('')}</table>`:'<p class="mut">Aucun.</p>'}</div></div>`;
+}
+function formIncome(id){
+  if(!canEdit())return;
+  const r=id?DB.incomes.find(x=>x.id===id):null,v=r||{date:today(),cat:DB.settings.incomeCats[0],label:'',amount:'',mode:'Espèces'};
+  const cats=DB.settings.incomeCats.includes(v.cat)?DB.settings.incomeCats:DB.settings.incomeCats.concat([v.cat]);
+  openModal(r?'Corriger la recette':'Autre recette',`<div class="f">
+   <div><label class="l">Date</label><input class="i" id="n_date" type="date" value="${esc(v.date)}"></div>
+   <div><label class="l">Catégorie</label><select class="i" id="n_cat">${opts(cats,v.cat)}</select></div>
+   <div class="full"><label class="l">Libellé *</label><input class="i" id="n_lab" placeholder="Ex. : Don de l'association des anciens élèves" value="${esc(v.label)}"></div>
+   <div><label class="l">Montant (F) *</label><input class="i" id="n_amt" type="number" inputmode="numeric" value="${esc(v.amount)}"></div>
+   <div><label class="l">Reçu sur</label><select class="i" id="n_mode">${opts(Object.keys(MODES),v.mode)}</select></div>
+   ${whyField(r)}
+  </div>${editHistory(r)}`,[{label:'Annuler',fn:closeModal},{label:r?'Enregistrer la correction':'Enregistrer',cls:'pri',fn:()=>{
+    const amt=num(val('n_amt')),lab=val('n_lab');if(!lab||amt<=0)return toast('Libellé et montant obligatoires','err');
+    const data={date:val('n_date')||today(),cat:val('n_cat'),label:lab,amount:amt,mode:val('n_mode')};
+    if(r){const why=needWhy();if(!why)return;if(!applyEdit(r,data,'recette « '+r.label+' »',why))return;save();closeModal();render();toast('Recette corrigée','ok');return;}
+    DB.incomes.push(Object.assign({id:uid()},data));log('Autre recette '+fmt(amt)+' – '+lab);save();closeModal();render();toast('Recette enregistrée','ok');}}]);
+}
+function formTransfer(id){
+  if(!canEdit())return;
+  const r=id?DB.transfers.find(x=>x.id===id):null,v=r||{from:'caisse',to:'banque',amount:'',date:today(),note:''};
+  openModal(r?'Corriger le virement':'Virement interne',`<div class="f">
+   <div><label class="l">De</label><select class="i" id="t_from">${opts(Object.entries(ACC),v.from)}</select></div>
+   <div><label class="l">Vers</label><select class="i" id="t_to">${opts(Object.entries(ACC),v.to)}</select></div>
+   <div><label class="l">Montant (F) *</label><input class="i" id="t_amt" type="number" inputmode="numeric" value="${esc(v.amount)}"></div>
+   <div><label class="l">Date</label><input class="i" id="t_date" type="date" value="${esc(v.date)}"></div>
+   <div class="full"><label class="l">Note (n° bordereau…)</label><input class="i" id="t_note" value="${esc(v.note||'')}"></div>
+   ${whyField(r)}
+  </div>${editHistory(r)}`,[{label:'Annuler',fn:closeModal},{label:r?'Enregistrer la correction':'Enregistrer',cls:'pri',fn:()=>{
+    const amt=num(val('t_amt')),f=val('t_from'),t=val('t_to');if(amt<=0)return toast('Montant invalide','err');if(f===t)return toast('Choisissez deux comptes différents','err');
+    const data={from:f,to:t,amount:amt,date:val('t_date')||today(),note:val('t_note')};
+    if(r){const why=needWhy();if(!why)return;if(!applyEdit(r,data,'virement',why))return;save();closeModal();render();toast('Virement corrigé','ok');return;}
+    DB.transfers.push(Object.assign({id:uid()},data));log('Virement '+fmt(amt)+' : '+ACC[f]+' → '+ACC[t]);save();closeModal();render();toast('Virement enregistré','ok');}}]);
+}
+function exportJournal(){const {rows}=journalRows();csv('journal_tresorerie.csv',[['Date','Nature','Libellé','Compte','Entrée','Sortie','Solde']].concat(rows.map(x=>[fdate(x.date),x.kind,x.label,ACC[x.acc],x.in||'',x.out||'',x.run])));}
+function printJournal(){const {rows,opening}=journalRows();const ti=rows.reduce((a,x)=>a+x.in,0),to=rows.reduce((a,x)=>a+x.out,0);
+  printHTML(prHead('JOURNAL DE TRÉSORERIE',(FILTER.acc?ACC[FILTER.acc]:'Tous comptes')+(FILTER.d1||FILTER.d2?' – du '+(FILTER.d1?fdate(FILTER.d1):'début')+' au '+(FILTER.d2?fdate(FILTER.d2):fdate(today())):''))+`<table class="pr-tbl"><tr><th>Date</th><th>Nature</th><th>Libellé</th><th>Compte</th><th>Entrée</th><th>Sortie</th><th>Solde</th></tr><tr><td colspan="6"><i>Solde de départ</i></td><td align="right">${fmt(opening)}</td></tr>${rows.map(x=>`<tr><td>${fdate(x.date)}</td><td>${esc(x.kind)}</td><td>${esc(x.label)}</td><td>${ACC[x.acc]}</td><td align="right">${x.in?fmt(x.in):''}</td><td align="right">${x.out?fmt(x.out):''}</td><td align="right">${fmt(x.run)}</td></tr>`).join('')}<tr><th colspan="4">TOTAUX</th><th align="right">${fmt(ti)}</th><th align="right">${fmt(to)}</th><th align="right">${fmt(opening+ti-to)}</th></tr></table><div class="sig"><div>Le Comptable</div><div>Le Président du CA</div></div>`);}
+
+/* ---------- Rapports ---------- */
+function viewRapports(){
+  const sub=SUB.rap||'men';
+  const tabs=[['men','📄 Rapport mensuel'],['rec','Recouvrement par classe'],['deb','Liste des débiteurs'],['bil','Bilan de période']].map(t=>`<button class="${sub===t[0]?'on':''}" onclick="SUB.rap='${t[0]}';FILTER={};render()">${t[1]}</button>`).join('');
+  let tb='';
+  if(sub==='deb') tb=`<div class="toolbar"><select class="i" onchange="setF('cls',this.value)"><option value="">Toutes les classes</option>${opts(DB.settings.classes.map(c=>[c.id,c.name]))}</select>
+    <select class="i" onchange="setF('mode',this.value)"><option value="late">En retard (tranches échues)</option><option value="all">Tous ceux qui doivent encore</option></select>
+    <label class="sm mut">À la date du</label><input class="i" type="date" value="${today()}" style="max-width:170px" onchange="setF('date',this.value)">
+    <button class="btn" onclick="exportDebtors()">⬇ Excel</button><button class="btn pri" onclick="printDebtors()">🖨 Imprimer</button></div>`;
+  if(sub==='bil'){const t=today();FILTER.d1=FILTER.d1||t.slice(0,8)+'01';FILTER.d2=FILTER.d2||t;
+    tb=`<div class="toolbar"><label class="sm mut">Du</label><input class="i" type="date" value="${FILTER.d1}" style="max-width:170px" onchange="setF('d1',this.value)"><label class="sm mut">au</label><input class="i" type="date" value="${FILTER.d2}" style="max-width:170px" onchange="setF('d2',this.value)">
+    <button class="btn" onclick="FILTER.d1='${DB.settings.year.slice(0,4)}-09-01';FILTER.d2='${t}';render()">Depuis la rentrée</button><button class="btn pri" onclick="printBilan()">🖨 Imprimer</button></div>`;}
+  if(sub==='rec') tb=`<div class="toolbar"><span class="sp"></span><button class="btn pri" onclick="printRecouv()">🖨 Imprimer</button></div>`;
+  if(sub==='men'){FILTER.m=FILTER.m||today().slice(0,7);
+    tb=`<div class="toolbar"><label class="sm mut">Mois</label><input class="i" type="month" value="${FILTER.m}" style="max-width:200px" onchange="setF('m',this.value)">
+    <button class="btn pri" onclick="downloadMonthlyPDF(FILTER.m)">⬇ Télécharger le PDF</button><button class="btn" onclick="printMonthly(FILTER.m)">🖨 Imprimer</button></div>`;}
+  return `<div class="subtabs">${tabs}</div>${tb}<div id="res">${VIEWS.rapports[3]()}</div>`;
+}
+function resRapports(){const s=SUB.rap||'men';if(s==='men')return `<div class="card mrep" style="overflow-x:auto"><h2 style="text-align:center;margin-bottom:2px">Rapport financier mensuel</h2><p style="text-align:center;margin-top:0" class="mut">${cap(fmonth(FILTER.m))}</p>${monthlyHTML(FILTER.m)}</div>`;return s==='rec'?tblRecouv():s==='deb'?tblDebtors():tblBilan();}
+function recouvData(){const pm=paidMap(),st=activeStudents();return DB.settings.classes.map(c=>{const ss=st.filter(s=>s.classId===c.id);const d=ss.reduce((a,s)=>a+studentDue(s),0),p=ss.reduce((a,s)=>a+Math.min(pm[s.id]||0,studentDue(s)),0);return {c,n:ss.length,f:ss.filter(s=>s.sexe==='F').length,d,p,r:d-p,soldes:ss.filter(s=>(pm[s.id]||0)>=studentDue(s)).length};});}
+function tblRecouv(pr){
+  const D=recouvData(),T=D.reduce((a,x)=>(a.n+=x.n,a.f+=x.f,a.d+=x.d,a.p+=x.p,a.r+=x.r,a.s+=x.soldes,a),{n:0,f:0,d:0,p:0,r:0,s:0});
+  const cl=pr?'pr-tbl':'';const n=pr?' align="right"':' class="n"';
+  const t=`<table class="${cl}"><thead><tr><th>Classe</th><th${n}>Effectif</th><th${n}>dont filles</th><th${n}>Soldés</th><th${n}>Attendu</th><th${n}>Encaissé</th><th${n}>Reste</th><th${n}>Taux</th></tr></thead><tbody>
+  ${D.map(x=>`<tr><td>${esc(x.c.name)}</td><td${n}>${x.n}</td><td${n}>${x.f}</td><td${n}>${x.soldes}</td><td${n}>${fmt(x.d)}</td><td${n}>${fmt(x.p)}</td><td${n}>${fmt(x.r)}</td><td${n}><b>${x.d?Math.round(x.p/x.d*100):0} %</b></td></tr>`).join('')}</tbody>
+  <tfoot><tr><td>TOTAL</td><td${n}>${T.n}</td><td${n}>${T.f}</td><td${n}>${T.s}</td><td${n}>${fmt(T.d)}</td><td${n}>${fmt(T.p)}</td><td${n}>${fmt(T.r)}</td><td${n}>${T.d?Math.round(T.p/T.d*100):0} %</td></tr></tfoot></table>`;
+  return pr?t:`<div class="tbl">${t}</div><p class="sm mut">« Encaissé » = scolarité versée, plafonnée au montant dû par élève. Les élèves partis ne sont pas comptés.</p>`;
+}
+function printRecouv(){printHTML(prHead('SITUATION DU RECOUVREMENT DE LA SCOLARITÉ','Au '+fdate(today()))+tblRecouv(true)+'<div class="sig"><div>Le Comptable</div><div>Le Président du CA</div></div>');}
+function debtors(){const date=FILTER.date||today(),pm=paidMap(),mode=FILTER.mode||'late';
+  return activeStudents().filter(s=>!FILTER.cls||s.classId===FILTER.cls).map(s=>{const p=pm[s.id]||0,d=studentDue(s),x=status(s,p,date);return {s,p,d,r:Math.max(0,d-p),late:x.late};})
+  .filter(x=>mode==='all'?x.r>0:x.late>0).sort((a,b)=>clsIndex(a.s.classId)-clsIndex(b.s.classId)||stName(a.s).localeCompare(stName(b.s)));}
+function tblDebtors(pr){
+  const rows=debtors();if(!rows.length)return pr?'<p>Aucun débiteur.</p>':'<div class="card empty">Aucun élève concerné 🎉</div>';
+  const cl=pr?'pr-tbl':'',n=pr?' align="right"':' class="n"';
+  const t=`<table class="${cl}"><thead><tr><th>N°</th><th>Élève</th><th>Classe</th><th>Parent</th><th>Téléphone</th><th${n}>Payé</th><th${n}>Échu impayé</th><th${n}>Reste (année)</th></tr></thead><tbody>
+  ${rows.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(stName(x.s))}</td><td>${esc(cls(x.s.classId).name)}</td><td>${esc(x.s.parent||'')}</td><td>${esc(x.s.tel||'')}</td><td${n}>${fmt(x.p)}</td><td${n} style="color:#c0392b"><b>${fmt(x.late)}</b></td><td${n}>${fmt(x.r)}</td></tr>`).join('')}</tbody>
+  <tfoot><tr><td colspan="5">${rows.length} élève(s)</td><td${n}>${fmt(rows.reduce((a,x)=>a+x.p,0))}</td><td${n}>${fmt(rows.reduce((a,x)=>a+x.late,0))}</td><td${n}>${fmt(rows.reduce((a,x)=>a+x.r,0))}</td></tr></tfoot></table>`;
+  return pr?t:`<div class="tbl">${t}</div>`;
+}
+function printDebtors(){printHTML(prHead('LISTE DES ÉLÈVES DÉBITEURS',(FILTER.cls?cls(FILTER.cls).name+' – ':'')+'Situation au '+fdate(FILTER.date||today()))+tblDebtors(true));}
+function exportDebtors(){csv('debiteurs.csv',[['Matricule','Élève','Classe','Parent','Téléphone','Dû','Payé','Échu impayé','Reste']].concat(debtors().map(x=>[x.s.mat,stName(x.s),cls(x.s.classId).name,x.s.parent,x.s.tel,x.d,x.p,x.late,x.r])));}
+function bilanData(){
+  const d1=FILTER.d1,d2=FILTER.d2,inR=x=>!x.cancelled&&x.date>=d1&&x.date<=d2;
+  const rec={},dep={};let tr=0,td=0;
+  DB.payments.filter(inR).forEach(p=>{const k='Élèves – '+p.type;rec[k]=(rec[k]||0)+p.amount;tr+=p.amount;});
+  DB.incomes.filter(inR).forEach(x=>{const k=x.cat;rec[k]=(rec[k]||0)+x.amount;tr+=x.amount;});
+  DB.expenses.filter(inR).forEach(x=>{dep[x.cat]=(dep[x.cat]||0)+x.amount;td+=x.amount;});
+  const sal=DB.salaries.filter(inR).reduce((a,x)=>a+x.net,0),adv=DB.advances.filter(inR).reduce((a,x)=>a+x.amount,0);
+  if(sal){dep['Salaires nets']=sal;td+=sal;} if(adv){dep['Avances sur salaires']=adv;td+=adv;}
+  const pre=new Date(d1);pre.setDate(pre.getDate()-1);const bs=balances(pre.toISOString().slice(0,10)),be=balances(d2);
+  return {rec,dep,tr,td,bs,be};
+}
+function tblBilan(pr){
+  const B=bilanData(),cl=pr?'pr-tbl':'',n=pr?' align="right"':' class="n"',sum=b=>b.caisse+b.banque+b.momo;
+  const side=(title,o,t)=>`<table class="${cl}"><thead><tr><th>${title}</th><th${n}>Montant</th></tr></thead><tbody>${Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td${n}>${fmt(v)}</td></tr>`).join('')||'<tr><td colspan="2"><i>Aucune</i></td></tr>'}</tbody><tfoot><tr><td>TOTAL</td><td${n}>${fmt(t)}</td></tr></tfoot></table>`;
+  const res=B.tr-B.td;
+  const body=`<div class="${pr?'':'grid g2'}"><div class="${pr?'':'tbl'}" style="margin-bottom:12px">${side('Recettes',B.rec,B.tr)}</div><div class="${pr?'':'tbl'}" style="margin-bottom:12px">${side('Dépenses',B.dep,B.td)}</div></div>
+  <table class="${cl}" style="margin-top:6px"><tbody><tr><td><b>Résultat de la période (recettes – dépenses)</b></td><td${n} style="color:${res<0?'#c0392b':'#0b5d3b'}"><b>${fmt(res)}</b></td></tr>
+  <tr><td>Trésorerie au début (caisse ${fmt(B.bs.caisse)} · banque ${fmt(B.bs.banque)} · MoMo ${fmt(B.bs.momo)})</td><td${n}>${fmt(sum(B.bs))}</td></tr>
+  <tr><td>Trésorerie à la fin (caisse ${fmt(B.be.caisse)} · banque ${fmt(B.be.banque)} · MoMo ${fmt(B.be.momo)})</td><td${n}><b>${fmt(sum(B.be))}</b></td></tr></tbody></table>`;
+  return pr?body:`<div class="card" style="padding:12px">${body}</div>`;
+}
+function printBilan(){printHTML(prHead('BILAN FINANCIER DE LA PÉRIODE','Du '+fdate(FILTER.d1)+' au '+fdate(FILTER.d2))+tblBilan(true)+'<div class="sig"><div>Le Comptable</div><div>Le Président du Conseil d\'administration</div></div>');}
+
+/* ---------- Rapport mensuel (PDF) ---------- */
+const JSPDF_URL='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+const AUTOTABLE_URL='https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function monthBounds(m){const [y,mm]=m.split('-').map(Number);return {first:m+'-01',last:ymd(new Date(y,mm,0)),prev:ymd(new Date(y,mm-1,0))};}
+function cap(t){return t.charAt(0).toUpperCase()+t.slice(1);}
+function monthlyData(m){
+  const {first,last,prev}=monthBounds(m),inM=x=>!x.cancelled&&x.date>=first&&x.date<=last;
+  const bs=balances(prev),be=balances(last),ai={},ao={};
+  Object.keys(ACC).forEach(k=>{ai[k]=0;ao[k]=0;});
+  movements().forEach(x=>{if(x.date>=first&&x.date<=last){ai[x.acc]+=x.in;ao[x.acc]+=x.out;}});
+  const rec={},dep={};let nRec=0;
+  DB.payments.filter(inM).forEach(p=>{const k=p.type==='Scolarité'?'Scolarité (frais généraux + écolage)':p.type;rec[k]=(rec[k]||0)+p.amount;nRec++;});
+  DB.incomes.filter(inM).forEach(x=>{rec[x.cat]=(rec[x.cat]||0)+x.amount;});
+  DB.expenses.filter(inM).forEach(x=>{dep[x.cat]=(dep[x.cat]||0)+x.amount;});
+  const salCash=DB.salaries.filter(inM).reduce((a,x)=>a+x.net,0),adv=DB.advances.filter(inM).reduce((a,x)=>a+x.amount,0);
+  if(salCash)dep['Salaires nets']=salCash; if(adv)dep['Avances sur salaires']=adv;
+  const sum=o=>Object.values(o).reduce((a,b)=>a+b,0),tr=sum(rec),td=sum(dep);
+  const pm={};DB.payments.forEach(p=>{if(!p.cancelled&&p.type==='Scolarité'&&p.date<=last)pm[p.studentId]=(pm[p.studentId]||0)+p.amount;});
+  const st=DB.students.filter(s=>s.active!==false&&(!s.created||s.created<=last));
+  const byCls=DB.settings.classes.map(c=>{const ss=st.filter(s=>s.classId===c.id);const d=ss.reduce((a,s)=>a+studentDue(s),0),p=ss.reduce((a,s)=>a+Math.min(pm[s.id]||0,studentDue(s)),0);return {name:c.name,n:ss.length,d,p,r:d-p};}).filter(x=>x.n);
+  const due=byCls.reduce((a,x)=>a+x.d,0),paid=byCls.reduce((a,x)=>a+x.p,0);
+  const late=st.map(s=>{const p=pm[s.id]||0;return {s,p,late:status(s,p,last).late,r:Math.max(0,studentDue(s)-p)};}).filter(x=>x.late>0).sort((a,b)=>clsIndex(a.s.classId)-clsIndex(b.s.classId)||stName(a.s).localeCompare(stName(b.s)));
+  const sal=DB.staff.filter(s=>s.active!==false||DB.salaries.some(x=>x.staffId===s.id&&x.month===m&&!x.cancelled)).map(s=>({s,x:DB.salaries.find(x=>x.staffId===s.id&&x.month===m&&!x.cancelled)}));
+  const ctrl=DB.log.filter(l=>{const d=ymd(new Date(l.ts));return d>=first&&d<=last&&/^(ANNULATION|CORRECTION)/.test(l.msg);}).reverse();
+  return {m,first,last,bs,be,ai,ao,rec,dep,tr,td,nRec,byCls,due,paid,rate:due?Math.round(paid/due*100):0,late,lateAmt:late.reduce((a,x)=>a+x.late,0),sal,ctrl,current:m===today().slice(0,7)};
+}
+function monthlyHTML(m){
+  const D=monthlyData(m),A=Object.keys(ACC),tot=o=>A.reduce((a,k)=>a+o[k],0),n=' align="right"';
+  const kv=(o,t,lbl)=>`<table class="pr-tbl"><tr><th>${lbl}</th><th${n}>Montant</th></tr>${Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td${n}>${fmt(v)}</td></tr>`).join('')||'<tr><td colspan="2"><i>Aucune</i></td></tr>'}<tr><th>TOTAL</th><th${n}>${fmt(t)}</th></tr></table>`;
+  return `${D.current?'<p><i>Mois en cours : chiffres provisoires.</i></p>':''}
+  <h3>1. Synthèse</h3><table class="pr-tbl"><tr><td>Entrées du mois</td><td${n}><b>${fmt(D.tr)}</b></td><td>Sorties du mois</td><td${n}><b>${fmt(D.td)}</b></td></tr>
+  <tr><td>Résultat du mois</td><td${n}><b>${fmt(D.tr-D.td)}</b></td><td>Trésorerie en fin de mois</td><td${n}><b>${fmt(tot(D.be))}</b></td></tr>
+  <tr><td>Taux de recouvrement au ${fdate(D.last)}</td><td${n}><b>${D.rate} %</b></td><td>Élèves en retard</td><td${n}><b>${D.late.length} (${fmt(D.lateAmt)})</b></td></tr></table>
+  <h3>2. Trésorerie</h3><table class="pr-tbl"><tr><th>Compte</th><th${n}>Solde au ${fdate(D.first)}</th><th${n}>Entrées</th><th${n}>Sorties</th><th${n}>Solde au ${fdate(D.last)}</th></tr>
+  ${A.map(k=>`<tr><td>${ACC[k]}</td><td${n}>${fmt(D.bs[k])}</td><td${n}>${fmt(D.ai[k])}</td><td${n}>${fmt(D.ao[k])}</td><td${n}>${fmt(D.be[k])}</td></tr>`).join('')}
+  <tr><th>TOTAL</th><th${n}>${fmt(tot(D.bs))}</th><th${n}>${fmt(tot(D.ai))}</th><th${n}>${fmt(tot(D.ao))}</th><th${n}>${fmt(tot(D.be))}</th></tr></table><p class="sm"><i>Les entrées et sorties par compte incluent les virements internes.</i></p>
+  <h3>3. Recettes du mois</h3>${kv(D.rec,D.tr,'Nature')}<p class="sm">${D.nRec} reçu(s) émis.</p>
+  <h3>4. Dépenses du mois</h3>${kv(D.dep,D.td,'Nature')}
+  <h3>5. Recouvrement de la scolarité au ${fdate(D.last)}</h3>${D.byCls.length?`<table class="pr-tbl"><tr><th>Classe</th><th${n}>Effectif</th><th${n}>Attendu</th><th${n}>Encaissé</th><th${n}>Reste</th><th${n}>Taux</th></tr>${D.byCls.map(x=>`<tr><td>${esc(x.name)}</td><td${n}>${x.n}</td><td${n}>${fmt(x.d)}</td><td${n}>${fmt(x.p)}</td><td${n}>${fmt(x.r)}</td><td${n}>${x.d?Math.round(x.p/x.d*100):0} %</td></tr>`).join('')}<tr><th>TOTAL</th><th${n}>${D.byCls.reduce((a,x)=>a+x.n,0)}</th><th${n}>${fmt(D.due)}</th><th${n}>${fmt(D.paid)}</th><th${n}>${fmt(D.due-D.paid)}</th><th${n}>${D.rate} %</th></tr></table>`:'<p><i>Aucun élève.</i></p>'}
+  <h3>6. Salaires de ${fmonth(m)}</h3>${D.sal.length?`<table class="pr-tbl"><tr><th>Nom</th><th>Poste</th><th${n}>Net payé</th><th>Date</th><th>État</th></tr>${D.sal.map(r=>`<tr><td>${esc(r.s.nom)}</td><td>${esc(r.s.poste)}</td><td${n}>${r.x?fmt(r.x.net):''}</td><td>${r.x?fdate(r.x.date):''}</td><td>${r.x?'Payé':'<b>Non payé</b>'}</td></tr>`).join('')}<tr><th colspan="2">TOTAL (${D.sal.filter(r=>r.x).length}/${D.sal.length} payés)</th><th${n}>${fmt(D.sal.reduce((a,r)=>a+(r.x?r.x.net:0),0))}</th><th colspan="2"></th></tr></table>`:'<p><i>Aucun personnel enregistré.</i></p>'}
+  <h3>7. Élèves en retard au ${fdate(D.last)}</h3>${D.late.length?`<table class="pr-tbl"><tr><th>N°</th><th>Élève</th><th>Classe</th><th>Téléphone parent</th><th${n}>Échu impayé</th><th${n}>Reste (année)</th></tr>${D.late.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(stName(x.s))}</td><td>${esc(cls(x.s.classId).name)}</td><td>${esc(x.s.tel||'')}</td><td${n}>${fmt(x.late)}</td><td${n}>${fmt(x.r)}</td></tr>`).join('')}<tr><th colspan="4">TOTAL</th><th${n}>${fmt(D.lateAmt)}</th><th${n}>${fmt(D.late.reduce((a,x)=>a+x.r,0))}</th></tr></table>`:'<p><i>Aucun élève en retard.</i></p>'}
+  <h3>8. Contrôle : annulations et corrections du mois</h3>${D.ctrl.length?`<table class="pr-tbl"><tr><th>Date</th><th>Par</th><th>Détail</th></tr>${D.ctrl.map(l=>`<tr><td style="white-space:nowrap">${fdt(l.ts)}</td><td>${roleName(l.role)}</td><td>${esc(l.msg)}</td></tr>`).join('')}</table>`:'<p><i>Aucune annulation ni correction ce mois-ci.</i></p>'}`;
+}
+function printMonthly(m){printHTML(prHead('RAPPORT FINANCIER MENSUEL',cap(fmonth(m)))+monthlyHTML(m)+'<div class="sig"><div>Le Comptable</div><div>Le Président du Conseil d\'administration</div></div><p style="text-align:center;font-size:10px;margin-top:20px">Application réalisée par Arnaud DAVO</p>');}
+function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>{e.remove();rej(new Error(src));};document.head.appendChild(e);});}
+async function loadPdfLib(){
+  const ok=()=>window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API&&window.jspdf.jsPDF.API.autoTable;
+  if(ok())return;if(!(window.jspdf&&window.jspdf.jsPDF))await loadScript(JSPDF_URL);await loadScript(AUTOTABLE_URL);if(!ok())throw new Error('pdf');
+}
+function pdfTxt(t){return String(t==null?'':t).replace(/→/g,'->').replace(/[  ]/g,' ').replace(/[^\x00-\xFF–—‘’“”•…€œŒ]/g,'').trim();}
+async function downloadMonthlyPDF(m){
+  if(!m)return toast('Choisissez un mois','err');
+  toast('Préparation du PDF…');
+  try{await loadPdfLib();}catch(e){toast('Le PDF demande une connexion internet. L\'impression s\'ouvre : choisissez « Enregistrer en PDF ».','err');printMonthly(m);return;}
+  const D=monthlyData(m),S=DB.settings,A=Object.keys(ACC),tot=o=>A.reduce((a,k)=>a+o[k],0),T=pdfTxt,F=x=>T(fmt(x));
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),G=[11,93,59];
+  doc.setFillColor(...G);doc.rect(0,0,210,28,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(T(S.school),14,11);
+  doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(T([S.address,S.phone?'Tél. '+S.phone:''].filter(Boolean).join('  ·  ')),14,17);doc.text(T('Année scolaire '+S.year),14,22.5);
+  doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('RAPPORT FINANCIER MENSUEL',105,40,{align:'center'});
+  doc.setFontSize(12.5);doc.setFont('helvetica','normal');doc.text(T(cap(fmonth(m))),105,47,{align:'center'});
+  doc.setFontSize(8.5);doc.setTextColor(110);doc.text(T('Édité le '+fdt(new Date().toISOString())+' – '+roleName(ROLE)+(D.current?' – mois en cours : chiffres provisoires':'')),105,53,{align:'center'});doc.setTextColor(0);
+  let y=62;
+  const sec=t=>{if(y>262){doc.addPage();y=20;}doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(...G);doc.text(T(t),14,y);doc.setTextColor(0);doc.setFont('helvetica','normal');y+=2.5;};
+  const note=t=>{doc.setFontSize(8);doc.setTextColor(110);doc.text(T(t),14,y-4);doc.setTextColor(0);y+=2;};
+  const R={halign:'right'};
+  const al=(cs,i)=>({halign:(cs&&cs[i]&&cs[i].halign)||'left'});
+  const table=(head,body,foot,cs)=>{doc.autoTable({startY:y,head:[head.map((c,i)=>({content:T(c),styles:al(cs,i)}))],body:body.map(r=>r.map(c=>T(c))),foot:foot?[foot.map((c,i)=>({content:T(c),styles:al(cs,i)}))]:undefined,showFoot:'lastPage',theme:'grid',
+    styles:{fontSize:8.5,cellPadding:1.7,lineColor:[200,208,204],lineWidth:.2},headStyles:{fillColor:G,textColor:255,fontStyle:'bold'},footStyles:{fillColor:[232,240,235],textColor:20,fontStyle:'bold'},
+    columnStyles:cs||{},margin:{left:14,right:14}});y=doc.lastAutoTable.finalY+8;};
+  const kvRows=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,fmt(v)]);
+  sec('1. Synthèse');
+  table(['Indicateur','Valeur','Indicateur','Valeur'],[['Entrées du mois',fmt(D.tr),'Sorties du mois',fmt(D.td)],['Résultat du mois',fmt(D.tr-D.td),'Trésorerie en fin de mois',fmt(tot(D.be))],['Taux de recouvrement au '+fdate(D.last),D.rate+' %','Élèves en retard',D.late.length+' ('+fmt(D.lateAmt)+')']],null,{1:Object.assign({fontStyle:'bold'},R),3:Object.assign({fontStyle:'bold'},R)});
+  sec('2. Trésorerie');
+  table(['Compte','Solde au '+fdate(D.first),'Entrées','Sorties','Solde au '+fdate(D.last)],A.map(k=>[ACC[k],fmt(D.bs[k]),fmt(D.ai[k]),fmt(D.ao[k]),fmt(D.be[k])]),['TOTAL',fmt(tot(D.bs)),fmt(tot(D.ai)),fmt(tot(D.ao)),fmt(tot(D.be))],{1:R,2:R,3:R,4:R});
+  note('Les entrées et sorties par compte incluent les virements internes.');
+  sec('3. Recettes du mois ('+D.nRec+' reçu(s) émis)');
+  table(['Nature','Montant'],kvRows(D.rec).length?kvRows(D.rec):[['Aucune recette','']],['TOTAL',fmt(D.tr)],{1:R});
+  sec('4. Dépenses du mois');
+  table(['Nature','Montant'],kvRows(D.dep).length?kvRows(D.dep):[['Aucune dépense','']],['TOTAL',fmt(D.td)],{1:R});
+  sec('5. Recouvrement de la scolarité au '+fdate(D.last));
+  if(D.byCls.length)table(['Classe','Effectif','Attendu','Encaissé','Reste','Taux'],D.byCls.map(x=>[x.name,String(x.n),fmt(x.d),fmt(x.p),fmt(x.r),(x.d?Math.round(x.p/x.d*100):0)+' %']),['TOTAL',String(D.byCls.reduce((a,x)=>a+x.n,0)),fmt(D.due),fmt(D.paid),fmt(D.due-D.paid),D.rate+' %'],{1:R,2:R,3:R,4:R,5:R});
+  else table(['Classe'],[['Aucun élève']]);
+  sec('6. Salaires de '+fmonth(m));
+  if(D.sal.length)table(['Nom','Poste','Net payé','Date','État'],D.sal.map(r=>[r.s.nom,r.s.poste,r.x?fmt(r.x.net):'',r.x?fdate(r.x.date):'',r.x?'Payé':'Non payé']),['TOTAL ('+D.sal.filter(r=>r.x).length+'/'+D.sal.length+' payés)','',fmt(D.sal.reduce((a,r)=>a+(r.x?r.x.net:0),0)),'',''],{2:R});
+  else table(['Nom'],[['Aucun personnel enregistré']]);
+  sec('7. Élèves en retard au '+fdate(D.last));
+  if(D.late.length)table(['N°','Élève','Classe','Tél. parent','Échu impayé','Reste (année)'],D.late.map((x,i)=>[String(i+1),stName(x.s),cls(x.s.classId).name,x.s.tel||'',fmt(x.late),fmt(x.r)]),['','TOTAL','','',fmt(D.lateAmt),fmt(D.late.reduce((a,x)=>a+x.r,0))],{4:R,5:R});
+  else table(['Élèves'],[['Aucun élève en retard']]);
+  sec('8. Contrôle : annulations et corrections du mois');
+  if(D.ctrl.length)table(['Date','Par','Détail'],D.ctrl.map(l=>[fdt(l.ts),roleName(l.role),l.msg]),null,{0:{cellWidth:28},1:{cellWidth:28}});
+  else table(['Contrôle'],[['Aucune annulation ni correction ce mois-ci']]);
+  if(y>250){doc.addPage();y=25;}
+  doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text('Le Comptable',30,y+4);doc.text(T('Le Président du Conseil d\'administration'),196,y+4,{align:'right'});
+  const N=doc.getNumberOfPages();
+  for(let i=1;i<=N;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(120);doc.text(T('Rapport de '+fmonth(m)),14,290);doc.text('Application réalisée par Arnaud DAVO',105,290,{align:'center'});doc.text('Page '+i+' / '+N,196,290,{align:'right'});}
+  doc.save('rapport_mensuel_'+m+'.pdf');
+  log('Rapport mensuel PDF téléchargé ('+fmonth(m)+')');save();toast('Rapport PDF téléchargé','ok');
+}
+
+/* ---------- Paramètres ---------- */
+function viewParams(){
+  const S=DB.settings,E=canEdit(),dis=E?'':' disabled';
+  const T=S.tranches;
+  return `
+  <div class="card"><h3>🏫 L'école</h3><div class="f">
+   <div><label class="l">Nom</label><input class="i" id="g_school" value="${esc(S.school)}"${dis}></div>
+   <div><label class="l">Adresse</label><input class="i" id="g_addr" value="${esc(S.address)}"${dis}></div>
+   <div><label class="l">Téléphone</label><input class="i" id="g_tel" value="${esc(S.phone)}"${dis}></div>
+   <div><label class="l">Année scolaire</label><input class="i" id="g_year" value="${esc(S.year)}"${dis}></div>
+   <div><label class="l">Indicatif pays (WhatsApp)</label><input class="i" id="g_cc" value="${esc(S.country)}"${dis}></div>
+  </div></div>
+
+  <div class="card"><h3>📚 Classes et frais (en F CFA)</h3>
+   ${E?`<div class="alert info sm">Les montants par défaut reprennent le prospectus 2026-2027 du complexe. <button class="btn link" onclick="applyProspectus()">Réappliquer les tarifs du prospectus</button></div>`:''}
+   <div class="tbl"><table><tr><th>Classe</th><th class="n">Frais généraux</th>${T.map(t=>`<th class="n">${esc(t.label)}</th>`).join('')}<th class="n">Écolage</th><th class="n">Total</th><th class="n">Élèves</th><th></th></tr>
+   ${S.classes.map(c=>{const n=DB.students.filter(s=>s.classId===c.id).length;return `<tr><td><input class="i" style="min-width:110px" id="c_n_${c.id}" value="${esc(c.name)}"${dis}></td><td><input class="i right" style="min-width:85px" id="c_i_${c.id}" type="number" value="${+c.ins||0}"${dis}></td>${T.map(t=>`<td><input class="i right" style="min-width:85px" id="c_t_${c.id}_${t.id}" type="number" value="${+c.tr[t.id]||0}"${dis}></td>`).join('')}<td class="n">${fmt(c.fee)}</td><td class="n"><b>${fmt((+c.ins||0)+(+c.fee||0))}</b></td><td class="n">${n}</td><td>${E&&!n?`<button class="btn sm ghost" onclick="delClass('${c.id}')">✖</button>`:''}</td></tr>`;}).join('')}</table></div>
+   ${E?'<div class="row" style="margin-top:10px"><button class="btn" onclick="addClass()">＋ Ajouter une classe</button></div>':''}
+   <h4 style="margin-top:18px">Détail des frais généraux</h4>
+   <p class="sm mut" style="margin-top:0">Une ligne par élément, sous la forme « libellé : montant ». Le total peut être reporté sur toutes les classes.</p>
+   <div class="row" style="align-items:flex-start"><textarea class="i" id="l_fg" rows="6" style="flex:1;min-width:240px"${dis}>${esc((S.fgDetail||[]).map(x=>x.label+' : '+x.amount).join('\n'))}</textarea>
+   <div><div class="kpi gold" style="min-width:170px"><small>Total frais généraux</small><b>${fmt(fgTotal(S.fgDetail||[]))}</b></div>${E?'<button class="btn" style="margin-top:8px" onclick="applyFgAll()">Reporter sur toutes les classes</button>':''}</div></div>
+  </div>
+
+  <div class="card"><h3>🗓️ Tranches de l'écolage</h3>
+   <p class="sm mut" style="margin-top:0">Les frais généraux sont dus à l'inscription. Une tranche cochée « À l'inscription » est due dès l'entrée de l'élève ; les autres à leur date limite. Sert à repérer les élèves en retard.</p>
+   <div class="tbl"><table><tr><th>Tranche</th><th>À l'inscription</th><th>Date limite</th><th></th></tr>
+   ${T.map(t=>`<tr><td><input class="i" id="t_l_${t.id}" value="${esc(t.label)}"${dis}></td><td><input type="checkbox" id="t_e_${t.id}" ${t.entry?'checked':''}${dis} style="width:20px;height:20px"></td><td><input class="i" id="t_d_${t.id}" type="date" value="${esc(t.date||'')}"${dis}></td><td>${E&&T.length>1?`<button class="btn sm ghost" onclick="delTranche('${t.id}')">✖</button>`:''}</td></tr>`).join('')}</table></div>
+   ${T.some(t=>!t.entry&&!t.date)?'<div class="alert warn" style="margin:10px 0 0">Une tranche n\'a ni date limite ni « À l\'inscription » : elle ne sera jamais comptée en retard.</div>':''}
+   ${E?'<div class="row" style="margin-top:10px"><button class="btn" onclick="addTranche()">＋ Ajouter une tranche</button></div>':''}
+  </div>
+
+  <div class="card"><h3>💰 Soldes d'ouverture</h3><p class="sm mut" style="margin-top:0">Argent disponible au moment où vous commencez à utiliser l'application.</p><div class="f">
+   ${Object.keys(ACC).map(k=>`<div><label class="l">${ACC[k]}</label><input class="i" id="o_${k}" type="number" value="${+S.opening[k]||0}"${dis}></div>`).join('')}</div></div>
+
+  <div class="card"><h3>🏷️ Listes</h3><p class="sm mut" style="margin-top:0">Une valeur par ligne.</p><div class="f">
+   <div><label class="l">Catégories de dépenses</label><textarea class="i" id="l_exp" rows="7"${dis}>${esc(S.expenseCats.join('\n'))}</textarea></div>
+   <div><label class="l">Objets de paiement des élèves</label><textarea class="i" id="l_pay" rows="7"${dis}>${esc(S.payTypes.join('\n'))}</textarea><span class="sm mut">« Scolarité » doit rester : c'est elle qui alimente le solde de l'élève.</span></div>
+   <div><label class="l">Catégories d'autres recettes</label><textarea class="i" id="l_inc" rows="7"${dis}>${esc(S.incomeCats.join('\n'))}</textarea></div>
+   <div><label class="l">Postes du personnel</label><textarea class="i" id="l_post" rows="7"${dis}>${esc(S.posts.join('\n'))}</textarea></div>
+  </div></div>
+  ${E?'<div class="row" style="margin-bottom:14px;position:sticky;bottom:10px;z-index:5"><span class="sp"></span><button class="btn pri" style="padding:12px 22px;box-shadow:0 4px 14px rgba(0,0,0,.2)" onclick="saveParams()">💾 Enregistrer les paramètres</button></div>':''}
+
+  <div class="card"><h3>🔐 Codes d'accès</h3><div class="f">
+   <div><label class="l">Code actuel (${roleName(ROLE)})</label><input class="i" id="k_old" type="password" inputmode="numeric" maxlength="8"></div>
+   <div><label class="l">Nouveau code</label><input class="i" id="k_new" type="password" inputmode="numeric" maxlength="8"></div>
+   <div><label class="l">Confirmer</label><input class="i" id="k_new2" type="password" inputmode="numeric" maxlength="8"></div>
+  </div><div class="row" style="margin-top:10px"><button class="btn pri" onclick="changeCode()">Changer mon code</button>
+   ${ROLE==='pca'?'<button class="btn" onclick="resetComptableCode()">Réinitialiser le code du comptable</button>':''}</div>
+   ${ROLE==='comptable'?'<p class="sm mut">Code oublié ? Le Président du CA peut réinitialiser le code du comptable depuis son propre accès.</p>':''}</div>
+
+  ${isInstalled()?'':`<div class="card"><h3>📲 Application sur téléphone</h3><p class="sm" style="margin-top:0">Installez l'application sur le téléphone Android pour l'ouvrir comme les autres applications, même sans connexion.</p><button class="btn" onclick="doInstall()">Comment installer ?</button></div>`}
+  <div class="card"><h3>💾 Sauvegarde</h3>
+   <p class="sm" style="margin-top:0">Les données sont enregistrées <b>uniquement dans ce navigateur, sur cet appareil</b>. Faites une sauvegarde chaque semaine et gardez-la en lieu sûr (clé USB, e-mail, Google Drive). Pour que le Président du CA consulte les comptes sur son téléphone, envoyez-lui le fichier : il l'ouvre avec « Restaurer » sur l'écran d'accueil ou ci-dessous.</p>
+   <p class="sm mut">Dernière sauvegarde : ${S.lastBackup?fdt(S.lastBackup):'jamais'}</p>
+   <div class="row"><button class="btn pri" onclick="exportJSON()">⬇ Télécharger la sauvegarde</button>
+   <label class="btn">📂 Restaurer une sauvegarde<input type="file" accept=".json,application/json" class="hidden" onchange="importFile(this,false)"></label></div></div>
+
+  <div class="card"><h3>📜 Journal d'activité</h3><p class="sm mut" style="margin-top:0">Toutes les actions sont tracées (connexions, encaissements, annulations, modifications). Ce journal ne peut pas être modifié depuis l'application.</p>
+   <div class="tbl" style="max-height:340px;overflow:auto"><table><tr><th>Date</th><th>Qui</th><th>Action</th></tr>${DB.log.slice(0,300).map(l=>`<tr><td class="sm" style="white-space:nowrap">${fdt(l.ts)}</td><td class="sm">${roleName(l.role)}</td><td class="sm">${esc(l.msg)}</td></tr>`).join('')}</table></div>
+   <div class="row" style="margin-top:8px"><button class="btn sm" onclick="csv('journal_activite.csv',[['Date','Rôle','Action']].concat(DB.log.map(l=>[fdt(l.ts),roleName(l.role),l.msg])))">⬇ Exporter le journal</button></div></div>
+
+  ${E?`<div class="card" style="border-color:#f1b5ae"><h3 style="color:var(--red)">⚠️ Zone sensible</h3><p class="sm">Effacer toutes les données de cet appareil (élèves, paiements, dépenses…). Faites une sauvegarde avant.</p><button class="btn red" onclick="resetAll()">Tout effacer</button></div>`:''}`;
+}
+function saveParams(){
+  if(!canEdit())return;const S=DB.settings;
+  S.school=val('g_school')||S.school;S.address=val('g_addr');S.phone=val('g_tel');S.year=val('g_year')||S.year;S.country=val('g_cc').replace(/\D/g,'')||'229';
+  const changes=[];
+  S.classes.forEach(c=>{const n=val('c_n_'+c.id)||c.name,i=num(val('c_i_'+c.id)),before=JSON.stringify([c.ins,c.tr]),old=(+c.ins||0)+(+c.fee||0);
+    c.name=n;c.ins=i;S.tranches.forEach(t=>c.tr[t.id]=num(val('c_t_'+c.id+'_'+t.id)));c.fee=S.tranches.reduce((a,t)=>a+(+c.tr[t.id]||0),0);
+    if(before!==JSON.stringify([c.ins,c.tr]))changes.push(n+' : '+fmt(old)+' → '+fmt(c.ins+c.fee));});
+  S.tranches.forEach(t=>{t.label=val('t_l_'+t.id)||t.label;t.date=val('t_d_'+t.id);const e=document.getElementById('t_e_'+t.id);t.entry=!!(e&&e.checked);});
+  S.fgDetail=parseFg(val('l_fg'));
+  const op=JSON.stringify(S.opening);Object.keys(ACC).forEach(k=>S.opening[k]=num(val('o_'+k)));if(op!==JSON.stringify(S.opening))changes.push('soldes d\'ouverture modifiés');
+  const lines=id=>val(id).split('\n').map(x=>x.trim()).filter(Boolean);
+  S.expenseCats=lines('l_exp');S.incomeCats=lines('l_inc');S.posts=lines('l_post');S.payTypes=lines('l_pay');if(!S.payTypes.includes('Scolarité'))S.payTypes.unshift('Scolarité');
+  log('Paramètres enregistrés'+(changes.length?' – '+changes.join(' ; '):''));save();render();toast('Paramètres enregistrés','ok');
+}
+function addClass(){const c={id:uid(),name:'Nouvelle classe',ins:fgTotal(DB.settings.fgDetail||[]),tr:{},fee:0};DB.settings.tranches.forEach(t=>c.tr[t.id]=0);DB.settings.classes.push(c);save();render();}
+function delClass(id){confirmBox('Supprimer cette classe ?',()=>{DB.settings.classes=DB.settings.classes.filter(c=>c.id!==id);log('Suppression d\'une classe');save();render();},'Supprimer');}
+function addTranche(){const t={id:uid(),label:'Nouvelle tranche',date:today(),entry:false};DB.settings.tranches.push(t);DB.settings.classes.forEach(c=>c.tr[t.id]=0);save();render();}
+function delTranche(id){confirmBox('Supprimer cette tranche ? Ses montants seront retirés de l\'écolage de chaque classe.',()=>{DB.settings.tranches=DB.settings.tranches.filter(t=>t.id!==id);normalizeFees();log('Suppression d\'une tranche');save();render();},'Supprimer');}
+function parseFg(txt){return txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(.*?)[\s:;=–-]+([\d\s.,]+)\s*F?$/i);return m?{label:m[1].trim(),amount:num(m[2].replace(/[.\s]/g,''))}:{label:l,amount:0};});}
+function applyFgAll(){
+  if(!canEdit())return;const list=parseFg(val('l_fg')),tot=fgTotal(list);
+  confirmBox(`Mettre les frais généraux de <b>toutes les classes</b> à ${fmt(tot)} ?`,()=>{DB.settings.fgDetail=list;DB.settings.classes.forEach(c=>c.ins=tot);log('Frais généraux reportés sur toutes les classes : '+fmt(tot));save();render();toast('Frais généraux mis à jour','ok');},'Appliquer');
+}
+function applyProspectus(){
+  if(!canEdit())return;
+  confirmBox('Remplacer les frais généraux, l\'écolage et les tranches par ceux du prospectus 2026-2027 ? Les classes sont rapprochées par leur nom ; les élèves déjà inscrits restent dans leur classe.',()=>{
+    const S=DB.settings,P=PROSPECTUS;
+    while(S.tranches.length<P.tranches.length)S.tranches.push({id:uid()});
+    S.tranches=S.tranches.slice(0,P.tranches.length);
+    S.tranches.forEach((t,i)=>{t.label=P.tranches[i][0];t.date=P.tranches[i][1];t.entry=P.tranches[i][2];delete t.pct;});
+    S.fgDetail=P.fg.map(x=>({label:x[0],amount:x[1]}));const fg=fgTotal(S.fgDetail);
+    P.classes.forEach(pc=>{let c=S.classes.find(x=>x.name.trim().toLowerCase()===pc[0].toLowerCase());if(!c){c={id:uid(),name:pc[0]};S.classes.push(c);}
+      c.ins=fg;c.tr={};S.tranches.forEach((t,i)=>c.tr[t.id]=pc[1][i]||0);});
+    normalizeFees();log('Application des tarifs du prospectus 2026-2027');save();render();toast('Tarifs du prospectus appliqués','ok');},'Appliquer');
+}
+function changeCode(){
+  const o=val('k_old'),n=val('k_new');
+  if(hashCode(o)!==DB.codes[ROLE])return toast('Code actuel incorrect','err');
+  if(!/^\d{4,8}$/.test(n))return toast('Le nouveau code doit contenir 4 à 8 chiffres','err');
+  if(n!==val('k_new2'))return toast('La confirmation ne correspond pas','err');
+  const other=ROLE==='comptable'?'pca':'comptable';if(hashCode(n)===DB.codes[other])return toast('Choisissez un autre code','err');
+  DB.codes[ROLE]=hashCode(n);log('Changement de code ('+roleName(ROLE)+')');save();render();toast('Code modifié','ok');
+}
+function resetComptableCode(){
+  if(ROLE!=='pca')return;
+  openModal('Nouveau code du comptable',`<label class="l">Nouveau code (4 à 8 chiffres)</label><input class="i" id="rc_new" type="password" inputmode="numeric" maxlength="8">`,[{label:'Annuler',fn:closeModal},{label:'Valider',cls:'pri',fn:()=>{
+    const n=val('rc_new');if(!/^\d{4,8}$/.test(n))return toast('4 à 8 chiffres','err');if(hashCode(n)===DB.codes.pca)return toast('Choisissez un code différent du vôtre','err');
+    DB.codes.comptable=hashCode(n);log('Réinitialisation du code du comptable par le PCA');save();closeModal();toast('Code du comptable réinitialisé','ok');}}]);
+}
+function exportJSON(){
+  DB.settings.lastBackup=new Date().toISOString();log('Sauvegarde téléchargée');save();
+  const name='sauvegarde_'+(DB.settings.school||'ecole').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'_').slice(0,30)+'_'+today()+'.json';
+  download(name,JSON.stringify(DB),'application/json');if(ROLE)render();toast('Sauvegarde téléchargée','ok');
+}
+function importFile(inp,fromSetup){
+  const f=inp.files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{let d;try{d=JSON.parse(rd.result);}catch(e){return toast('Fichier illisible','err');}
+    if(!d||!d.settings||!Array.isArray(d.students)||!d.codes)return toast('Ce fichier n\'est pas une sauvegarde de cette application','err');
+    const info=`<b>${esc(d.settings.school)}</b> – année ${esc(d.settings.year)}<br>${d.students.length} élèves · ${d.payments.length} reçus · ${d.expenses.length} dépenses<br>Sauvegarde du ${d.settings.lastBackup?fdt(d.settings.lastBackup):'?'}`;
+    const doIt=()=>{const by=ROLE;DB=d;load2();ROLE=null;PICK=null;DB.log.unshift({ts:new Date().toISOString(),role:by,msg:'Restauration d\'une sauvegarde sur cet appareil'});save();render();toast('Sauvegarde restaurée. Connectez-vous avec vos codes habituels.','ok');};
+    if(fromSetup){openModal('Restaurer',`<p>${info}</p>`,[{label:'Annuler',fn:closeModal},{label:'Restaurer',cls:'pri',fn:()=>{closeModal();doIt();}}]);}
+    else confirmBox(`Remplacer <b>toutes</b> les données de cet appareil par cette sauvegarde ?<br><br>${info}<br><br>Données actuelles : ${DB.students.length} élèves · ${DB.payments.length} reçus.`,doIt,'Remplacer');
+  };rd.readAsText(f);inp.value='';
+}
+function load2(){const d=defaultDB();for(const k in d){if(DB[k]===undefined)DB[k]=d[k];}for(const k in d.settings){if(DB.settings[k]===undefined)DB.settings[k]=d.settings[k];}normalizeFees();}
+function resetAll(){
+  openModal('Tout effacer',`<p>Cette action supprime définitivement toutes les données de cet appareil.</p><label class="l">Votre code de comptable</label><input class="i" id="rz_c" type="password" inputmode="numeric"><label class="l" style="margin-top:10px">Tapez EFFACER pour confirmer</label><input class="i" id="rz_t">`,
+  [{label:'Annuler',fn:closeModal},{label:'Effacer définitivement',cls:'red',fn:()=>{if(hashCode(val('rz_c'))!==DB.codes.comptable)return toast('Code incorrect','err');if(val('rz_t')!=='EFFACER')return toast('Tapez EFFACER','err');
+    try{localStorage.removeItem(KEY);}catch(e){}DB=defaultDB();ROLE=null;closeModal();render();toast('Données effacées');}}]);
+}
+
+/* ---------- Vues ---------- */
+const VIEWS={
+  dash:['Tableau de bord','📊',viewDash],
+  eleves:['Élèves & scolarité','🎒',viewEleves,resEleves],
+  paiements:['Paiements & reçus','🧾',viewPaiements,resPaiements],
+  depenses:['Dépenses','💸',viewDepenses,resDepenses],
+  personnel:['Personnel & salaires','👥',viewPersonnel],
+  caisse:['Caisse & banque','🏦',viewCaisse,resCaisse],
+  rapports:['Rapports','📈',viewRapports,resRapports],
+  params:['Paramètres','⚙️',viewParams]
+};
+
+/* ---------- Installation sur téléphone (PWA) ---------- */
+let INSTALL_EVT=null;
+function isInstalled(){return window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL_EVT=e;document.querySelectorAll('.inst').forEach(x=>x.classList.remove('hidden'));});
+window.addEventListener('appinstalled',()=>{INSTALL_EVT=null;document.querySelectorAll('.inst').forEach(x=>x.classList.add('hidden'));toast('Application installée sur le téléphone','ok');});
+function installBtn(){if(isInstalled())return '';return `<button class="btn inst${INSTALL_EVT?'':' hidden'}" style="width:100%;margin-top:10px" onclick="doInstall()">📲 Installer l'application sur ce téléphone</button>`;}
+async function doInstall(){
+  if(INSTALL_EVT){INSTALL_EVT.prompt();try{await INSTALL_EVT.userChoice;}catch(e){}INSTALL_EVT=null;render();return;}
+  openModal('Installer l\'application',`<ol style="padding-left:18px;line-height:1.7"><li>Ouvrez cette page dans <b>Google Chrome</b>.</li><li>Touchez le menu <b>⋮</b> en haut à droite.</li><li>Choisissez <b>« Installer l'application »</b> ou <b>« Ajouter à l'écran d'accueil »</b>.</li><li>Confirmez : l'icône « Finances École » apparaît avec vos autres applications.</li></ol>`);
+}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});}
+
+/* ---------- Lancement ---------- */
+['click','keydown','touchstart'].forEach(e=>document.addEventListener(e,()=>{LAST=Date.now();},{passive:true}));
+setInterval(()=>{if(ROLE&&Date.now()-LAST>LOCK_MIN*60000)logout(true);},30000);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal();});
+window.addEventListener('afterprint',()=>{document.getElementById('printArea').innerHTML='';});
+load();render();
+</script>
+</body>
+</html>
