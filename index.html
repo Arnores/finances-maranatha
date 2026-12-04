@@ -224,7 +224,7 @@ function defaultDB(){
   return {version:2,setup:false,salt:uid()+uid(),codes:{},
     settings:{school:'',address:'',phone:'',country:'229',year:'2026-2027',receiptSeq:0,matSeq:0,lastBackup:null,
       opening:{caisse:0,banque:0,momo:0},
-      classes,tranches:tr,fgDetail,
+      classes,tranches:tr,fgDetail,trimesters:defaultTrims('2026-2027'),reportsDone:{},
       expenseCats:['Fournitures & matériel didactique','Entretien & réparations','Eau & électricité','Loyer','Transport','Communication & internet','Impôts & taxes','Cantine','Tenues (achat)','Frais bancaires','Divers'],
       incomeCats:['Don','Subvention','Cotisation APE','Location de locaux','Autre'],
       payTypes:['Scolarité','Tenue supplémentaire','Fêtes scolaires','Cantine','Fournitures','Autre'],
@@ -392,7 +392,8 @@ function viewDash(){
   const days=S.lastBackup?Math.floor((Date.now()-new Date(S.lastBackup))/864e5):null;
   if(canEdit()&&(days===null||days>=7)&&(DB.payments.length||DB.expenses.length)) warn=`<div class="alert warn">💾 ${days===null?'Aucune sauvegarde n\'a encore été faite.':'Dernière sauvegarde il y a '+days+' jours.'} Les données sont uniquement sur cet appareil : <button class="btn link" onclick="exportJSON()">sauvegarder maintenant</button>.</div>`;
   const recent=movements().slice(-8).reverse();
-  const repBtn=`<div class="alert ok row" style="justify-content:space-between">📄 Rapport financier mensuel en PDF, prêt à télécharger.<span class="row"><button class="btn sm pri" onclick="downloadMonthlyPDF(today().slice(0,7))">Mois en cours</button><button class="btn sm" onclick="(()=>{const d=new Date();d.setDate(0);downloadMonthlyPDF(ymd(d).slice(0,7));})()">Mois précédent</button><button class="btn sm" onclick="SUB.rap='men';go('rapports')">Autre mois…</button></span></div>`;
+  const pend=pendingReports();
+  const repBtn=pend.map(P=>`<div class="alert warn row" style="justify-content:space-between">📄 <span>${P.kind==='an'?'L\'année scolaire est terminée':'Le '+esc(P.short)+' est terminé'} : le rapport ${P.kind==='an'?'annuel':'trimestriel'} est prêt.</span><button class="btn sm pri" onclick="downloadReport(${P.kind==='an'?'periodYear()':'periodTrim('+DB.settings.trimesters.findIndex(x=>x.label===P.short)+')'})">Télécharger le PDF</button></div>`).join('')+`<div class="alert ok row" style="justify-content:space-between">📄 Rapports financiers en PDF<span class="row"><button class="btn sm pri" onclick="downloadMonthlyPDF(today().slice(0,7))">Mois en cours</button><button class="btn sm" onclick="(()=>{const d=new Date();d.setDate(0);downloadMonthlyPDF(ymd(d).slice(0,7));})()">Mois précédent</button><button class="btn sm" onclick="SUB.rap='men';go('rapports');FILTER.rk='trim';render()">Trimestre</button><button class="btn sm" onclick="SUB.rap='men';go('rapports');FILTER.rk='an';render()">Année</button></span></div>`;
   return `${warn}${repBtn}
   <div class="grid g4" style="margin-bottom:14px">
    <div class="kpi blue"><small>Effectif</small><b>${st.length} élève${st.length>1?'s':''}</b></div>
@@ -929,7 +930,7 @@ function printJournal(){const {rows,opening}=journalRows();const ti=rows.reduce(
 /* ---------- Rapports ---------- */
 function viewRapports(){
   const sub=SUB.rap||'men';
-  const tabs=[['men','📄 Rapport mensuel'],['rec','Recouvrement par classe'],['deb','Liste des débiteurs'],['bil','Bilan de période']].map(t=>`<button class="${sub===t[0]?'on':''}" onclick="SUB.rap='${t[0]}';FILTER={};render()">${t[1]}</button>`).join('');
+  const tabs=[['men','📄 Rapports PDF'],['rec','Recouvrement par classe'],['deb','Liste des débiteurs'],['bil','Bilan de période']].map(t=>`<button class="${sub===t[0]?'on':''}" onclick="SUB.rap='${t[0]}';FILTER={};render()">${t[1]}</button>`).join('');
   let tb='';
   if(sub==='deb') tb=`<div class="toolbar"><select class="i" onchange="setF('cls',this.value)"><option value="">Toutes les classes</option>${opts(DB.settings.classes.map(c=>[c.id,c.name]))}</select>
     <select class="i" onchange="setF('mode',this.value)"><option value="late">En retard (tranches échues)</option><option value="all">Tous ceux qui doivent encore</option></select>
@@ -939,12 +940,15 @@ function viewRapports(){
     tb=`<div class="toolbar"><label class="sm mut">Du</label><input class="i" type="date" value="${FILTER.d1}" style="max-width:170px" onchange="setF('d1',this.value)"><label class="sm mut">au</label><input class="i" type="date" value="${FILTER.d2}" style="max-width:170px" onchange="setF('d2',this.value)">
     <button class="btn" onclick="FILTER.d1='${DB.settings.year.slice(0,4)}-09-01';FILTER.d2='${t}';render()">Depuis la rentrée</button><button class="btn pri" onclick="printBilan()">🖨 Imprimer</button></div>`;}
   if(sub==='rec') tb=`<div class="toolbar"><span class="sp"></span><button class="btn pri" onclick="printRecouv()">🖨 Imprimer</button></div>`;
-  if(sub==='men'){FILTER.m=FILTER.m||today().slice(0,7);
-    tb=`<div class="toolbar"><label class="sm mut">Mois</label><input class="i" type="month" value="${FILTER.m}" style="max-width:200px" onchange="setF('m',this.value)">
-    <button class="btn pri" onclick="downloadMonthlyPDF(FILTER.m)">⬇ Télécharger le PDF</button><button class="btn" onclick="printMonthly(FILTER.m)">🖨 Imprimer</button></div>`;}
+  if(sub==='men'){FILTER.m=FILTER.m||today().slice(0,7);FILTER.rk=FILTER.rk||'mois';if(FILTER.t===undefined){const i=DB.settings.trimesters.findIndex(x=>today()<=x.end);FILTER.t=String(i<0?DB.settings.trimesters.length-1:Math.max(0,i));}
+    const rk=FILTER.rk;
+    tb=`<div class="subtabs" style="margin-bottom:8px">${[['mois','Mensuel'],['trim','Trimestriel'],['an','Annuel']].map(x=>`<button class="${rk===x[0]?'on':''}" onclick="FILTER.rk='${x[0]}';render()">${x[1]}</button>`).join('')}</div>
+    <div class="toolbar">${rk==='mois'?`<label class="sm mut">Mois</label><input class="i" type="month" value="${FILTER.m}" style="max-width:200px" onchange="setF('m',this.value)">`:rk==='trim'?`<select class="i" style="max-width:320px" onchange="setF('t',this.value)">${opts(DB.settings.trimesters.map((x,i)=>[String(i),cap(x.label)+' (du '+fdate(x.start)+' au '+fdate(x.end)+')']),FILTER.t)}</select>`:`<span class="sm mut">Année scolaire ${esc(DB.settings.year)} : du ${fdate(periodYear().first)} au ${fdate(periodYear().last)}</span>`}
+    <button class="btn pri" onclick="downloadReport(currentPeriod())">⬇ Télécharger le PDF</button><button class="btn" onclick="printReport(currentPeriod())">🖨 Imprimer</button></div>
+    ${rk!=='mois'?'<p class="sm mut" style="margin-top:-4px">Dates des trimestres modifiables dans Paramètres.</p>':''}`;}
   return `<div class="subtabs">${tabs}</div>${tb}<div id="res">${VIEWS.rapports[3]()}</div>`;
 }
-function resRapports(){const s=SUB.rap||'men';if(s==='men')return `<div class="card mrep" style="overflow-x:auto"><h2 style="text-align:center;margin-bottom:2px">Rapport financier mensuel</h2><p style="text-align:center;margin-top:0" class="mut">${cap(fmonth(FILTER.m))}</p>${monthlyHTML(FILTER.m)}</div>`;return s==='rec'?tblRecouv():s==='deb'?tblDebtors():tblBilan();}
+function resRapports(){const s=SUB.rap||'men';if(s==='men'){const P=currentPeriod();return `<div class="card mrep" style="overflow-x:auto"><h2 style="text-align:center;margin-bottom:2px">${cap(P.title.toLowerCase())}</h2><p style="text-align:center;margin-top:0" class="mut">${esc(P.label)}</p>${reportHTML(P)}</div>`;}return s==='rec'?tblRecouv():s==='deb'?tblDebtors():tblBilan();}
 function recouvData(){const pm=paidMap(),st=activeStudents();return DB.settings.classes.map(c=>{const ss=st.filter(s=>s.classId===c.id);const d=ss.reduce((a,s)=>a+studentDue(s),0),p=ss.reduce((a,s)=>a+Math.min(pm[s.id]||0,studentDue(s)),0);return {c,n:ss.length,f:ss.filter(s=>s.sexe==='F').length,d,p,r:d-p,soldes:ss.filter(s=>(pm[s.id]||0)>=studentDue(s)).length};});}
 function tblRecouv(pr){
   const D=recouvData(),T=D.reduce((a,x)=>(a.n+=x.n,a.f+=x.f,a.d+=x.d,a.p+=x.p,a.r+=x.r,a.s+=x.soldes,a),{n:0,f:0,d:0,p:0,r:0,s:0});
@@ -991,104 +995,136 @@ function tblBilan(pr){
 }
 function printBilan(){printHTML(prHead('BILAN FINANCIER DE LA PÉRIODE','Du '+fdate(FILTER.d1)+' au '+fdate(FILTER.d2))+tblBilan(true)+'<div class="sig"><div>Le Comptable</div><div>Le Président du Conseil d\'administration</div></div>');}
 
-/* ---------- Rapport mensuel (PDF) ---------- */
+/* ---------- Rapports PDF : mensuel, trimestriel, annuel ---------- */
 const JSPDF_URL='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
 const AUTOTABLE_URL='https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js';
 function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function dayBefore(s){const [y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d-1));}
 function monthBounds(m){const [y,mm]=m.split('-').map(Number);return {first:m+'-01',last:ymd(new Date(y,mm,0)),prev:ymd(new Date(y,mm-1,0))};}
 function cap(t){return t.charAt(0).toUpperCase()+t.slice(1);}
-function monthlyData(m){
-  const {first,last,prev}=monthBounds(m),inM=x=>!x.cancelled&&x.date>=first&&x.date<=last;
+function defaultTrims(year){const y=+String(year).slice(0,4)||2026;return [{label:'1er trimestre',start:y+'-09-01',end:y+'-12-31'},{label:'2e trimestre',start:(y+1)+'-01-01',end:(y+1)+'-03-31'},{label:'3e trimestre',start:(y+1)+'-04-01',end:(y+1)+'-07-31'}];}
+function periodMonth(m){const b=monthBounds(m);return {kind:'mois',first:b.first,last:b.last,title:'RAPPORT FINANCIER MENSUEL',label:cap(fmonth(m)),key:'M'+m,file:'rapport_mensuel_'+m};}
+function periodTrim(i){const t=DB.settings.trimesters[i],y=DB.settings.year;return {kind:'trim',first:t.start,last:t.end,title:'RAPPORT FINANCIER TRIMESTRIEL',label:cap(t.label)+' '+y+' (du '+fdate(t.start)+' au '+fdate(t.end)+')',short:t.label,key:'T'+(i+1)+'-'+y,file:'rapport_trimestre'+(i+1)+'_'+y};}
+function periodYear(){const T=DB.settings.trimesters,y=DB.settings.year;return {kind:'an',first:T[0].start,last:T[T.length-1].end,title:'RAPPORT FINANCIER ANNUEL',label:'Année scolaire '+y+' (du '+fdate(T[0].start)+' au '+fdate(T[T.length-1].end)+')',short:'année scolaire '+y,key:'A-'+y,file:'rapport_annuel_'+y};}
+function periodData(P){
+  const {first,last}=P,prev=dayBefore(first),inP=x=>!x.cancelled&&x.date>=first&&x.date<=last;
   const bs=balances(prev),be=balances(last),ai={},ao={};
   Object.keys(ACC).forEach(k=>{ai[k]=0;ao[k]=0;});
-  movements().forEach(x=>{if(x.date>=first&&x.date<=last){ai[x.acc]+=x.in;ao[x.acc]+=x.out;}});
+  const mvs=movements();
+  mvs.forEach(x=>{if(x.date>=first&&x.date<=last){ai[x.acc]+=x.in;ao[x.acc]+=x.out;}});
   const rec={},dep={};let nRec=0;
-  DB.payments.filter(inM).forEach(p=>{const k=p.type==='Scolarité'?'Scolarité (frais généraux + écolage)':p.type;rec[k]=(rec[k]||0)+p.amount;nRec++;});
-  DB.incomes.filter(inM).forEach(x=>{rec[x.cat]=(rec[x.cat]||0)+x.amount;});
-  DB.expenses.filter(inM).forEach(x=>{dep[x.cat]=(dep[x.cat]||0)+x.amount;});
-  const salCash=DB.salaries.filter(inM).reduce((a,x)=>a+x.net,0),adv=DB.advances.filter(inM).reduce((a,x)=>a+x.amount,0);
+  DB.payments.filter(inP).forEach(p=>{const k=p.type==='Scolarité'?'Scolarité (frais généraux + écolage)':p.type;rec[k]=(rec[k]||0)+p.amount;nRec++;});
+  DB.incomes.filter(inP).forEach(x=>{rec[x.cat]=(rec[x.cat]||0)+x.amount;});
+  DB.expenses.filter(inP).forEach(x=>{dep[x.cat]=(dep[x.cat]||0)+x.amount;});
+  const salCash=DB.salaries.filter(inP).reduce((a,x)=>a+x.net,0),adv=DB.advances.filter(inP).reduce((a,x)=>a+x.amount,0);
   if(salCash)dep['Salaires nets']=salCash; if(adv)dep['Avances sur salaires']=adv;
   const sum=o=>Object.values(o).reduce((a,b)=>a+b,0),tr=sum(rec),td=sum(dep);
+  // évolution mois par mois (trimestre, année)
+  const months=[];
+  if(P.kind!=='mois'){let [y,m]=first.split('-').map(Number);
+    while(true){const mk=y+'-'+String(m).padStart(2,'0');if(mk>last.slice(0,7))break;const b=monthBounds(mk),f=b.first<first?first:b.first,l=b.last>last?last:b.last;
+      let i=0,o=0;mvs.forEach(x=>{if(x.kind!=='Virement'&&x.date>=f&&x.date<=l){i+=x.in;o+=x.out;}});const e=balances(l);
+      const sc=DB.payments.filter(p=>!p.cancelled&&p.type==='Scolarité'&&p.date>=f&&p.date<=l).reduce((a,p)=>a+p.amount,0);
+      months.push({mk,i,o,sc,end:e.caisse+e.banque+e.momo});m++;if(m>12){m=1;y++;}}}
   const pm={};DB.payments.forEach(p=>{if(!p.cancelled&&p.type==='Scolarité'&&p.date<=last)pm[p.studentId]=(pm[p.studentId]||0)+p.amount;});
   const st=DB.students.filter(s=>s.active!==false&&(!s.created||s.created<=last));
-  const byCls=DB.settings.classes.map(c=>{const ss=st.filter(s=>s.classId===c.id);const d=ss.reduce((a,s)=>a+studentDue(s),0),p=ss.reduce((a,s)=>a+Math.min(pm[s.id]||0,studentDue(s)),0);return {name:c.name,n:ss.length,d,p,r:d-p};}).filter(x=>x.n);
+  const byCls=DB.settings.classes.map(c=>{const ss=st.filter(s=>s.classId===c.id);const d=ss.reduce((a,s)=>a+studentDue(s),0),p=ss.reduce((a,s)=>a+Math.min(pm[s.id]||0,studentDue(s)),0);return {name:c.name,n:ss.length,d,p,r:d-p,sold:ss.filter(s=>(pm[s.id]||0)>=studentDue(s)).length};}).filter(x=>x.n);
   const due=byCls.reduce((a,x)=>a+x.d,0),paid=byCls.reduce((a,x)=>a+x.p,0);
   const late=st.map(s=>{const p=pm[s.id]||0;return {s,p,late:status(s,p,last).late,r:Math.max(0,studentDue(s)-p)};}).filter(x=>x.late>0).sort((a,b)=>clsIndex(a.s.classId)-clsIndex(b.s.classId)||stName(a.s).localeCompare(stName(b.s)));
-  const sal=DB.staff.filter(s=>s.active!==false||DB.salaries.some(x=>x.staffId===s.id&&x.month===m&&!x.cancelled)).map(s=>({s,x:DB.salaries.find(x=>x.staffId===s.id&&x.month===m&&!x.cancelled)}));
+  let sal;
+  if(P.kind==='mois'){const m=first.slice(0,7);sal=DB.staff.filter(s=>s.active!==false||DB.salaries.some(x=>x.staffId===s.id&&x.month===m&&!x.cancelled)).map(s=>{const x=DB.salaries.find(x=>x.staffId===s.id&&x.month===m&&!x.cancelled);return {s,x,net:x?x.net:0,n:x?1:0};});}
+  else{const m1=first.slice(0,7),m2=last.slice(0,7);sal=DB.staff.map(s=>{const xs=DB.salaries.filter(x=>x.staffId===s.id&&!x.cancelled&&x.month>=m1&&x.month<=m2);return {s,xs,net:xs.reduce((a,x)=>a+x.net,0),n:xs.length};}).filter(r=>r.n||r.s.active!==false);}
   const ctrl=DB.log.filter(l=>{const d=ymd(new Date(l.ts));return d>=first&&d<=last&&/^(ANNULATION|CORRECTION)/.test(l.msg);}).reverse();
-  return {m,first,last,bs,be,ai,ao,rec,dep,tr,td,nRec,byCls,due,paid,rate:due?Math.round(paid/due*100):0,late,lateAmt:late.reduce((a,x)=>a+x.late,0),sal,ctrl,current:m===today().slice(0,7)};
+  return {P,first,last,bs,be,ai,ao,rec,dep,tr,td,nRec,months,byCls,due,paid,rate:due?Math.round(paid/due*100):0,late,lateAmt:late.reduce((a,x)=>a+x.late,0),sal,nMonths:months.length||1,ctrl,current:today()<=last};
 }
-function monthlyHTML(m){
-  const D=monthlyData(m),A=Object.keys(ACC),tot=o=>A.reduce((a,k)=>a+o[k],0),n=' align="right"';
-  const kv=(o,t,lbl)=>`<table class="pr-tbl"><tr><th>${lbl}</th><th${n}>Montant</th></tr>${Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<tr><td>${esc(k)}</td><td${n}>${fmt(v)}</td></tr>`).join('')||'<tr><td colspan="2"><i>Aucune</i></td></tr>'}<tr><th>TOTAL</th><th${n}>${fmt(t)}</th></tr></table>`;
-  return `${D.current?'<p><i>Mois en cours : chiffres provisoires.</i></p>':''}
-  <h3>1. Synthèse</h3><table class="pr-tbl"><tr><td>Entrées du mois</td><td${n}><b>${fmt(D.tr)}</b></td><td>Sorties du mois</td><td${n}><b>${fmt(D.td)}</b></td></tr>
-  <tr><td>Résultat du mois</td><td${n}><b>${fmt(D.tr-D.td)}</b></td><td>Trésorerie en fin de mois</td><td${n}><b>${fmt(tot(D.be))}</b></td></tr>
+function reportHTML(P){
+  const D=periodData(P),A=Object.keys(ACC),tot=o=>A.reduce((a,k)=>a+o[k],0),n=' align="right"';let k=0;const H=t=>`<h3>${++k}. ${t}</h3>`;
+  const kv=(o,t,lbl)=>`<table class="pr-tbl"><tr><th>${lbl}</th><th${n}>Montant</th></tr>${Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([kk,v])=>`<tr><td>${esc(kk)}</td><td${n}>${fmt(v)}</td></tr>`).join('')||'<tr><td colspan="2"><i>Aucune</i></td></tr>'}<tr><th>TOTAL</th><th${n}>${fmt(t)}</th></tr></table>`;
+  let h=`${D.current?'<p><i>Période en cours : chiffres provisoires.</i></p>':''}
+  ${H('Synthèse')}<table class="pr-tbl"><tr><td>Entrées de la période</td><td${n}><b>${fmt(D.tr)}</b></td><td>Sorties de la période</td><td${n}><b>${fmt(D.td)}</b></td></tr>
+  <tr><td>Résultat de la période</td><td${n}><b>${fmt(D.tr-D.td)}</b></td><td>Trésorerie au ${fdate(D.last)}</td><td${n}><b>${fmt(tot(D.be))}</b></td></tr>
   <tr><td>Taux de recouvrement au ${fdate(D.last)}</td><td${n}><b>${D.rate} %</b></td><td>Élèves en retard</td><td${n}><b>${D.late.length} (${fmt(D.lateAmt)})</b></td></tr></table>
-  <h3>2. Trésorerie</h3><table class="pr-tbl"><tr><th>Compte</th><th${n}>Solde au ${fdate(D.first)}</th><th${n}>Entrées</th><th${n}>Sorties</th><th${n}>Solde au ${fdate(D.last)}</th></tr>
-  ${A.map(k=>`<tr><td>${ACC[k]}</td><td${n}>${fmt(D.bs[k])}</td><td${n}>${fmt(D.ai[k])}</td><td${n}>${fmt(D.ao[k])}</td><td${n}>${fmt(D.be[k])}</td></tr>`).join('')}
-  <tr><th>TOTAL</th><th${n}>${fmt(tot(D.bs))}</th><th${n}>${fmt(tot(D.ai))}</th><th${n}>${fmt(tot(D.ao))}</th><th${n}>${fmt(tot(D.be))}</th></tr></table><p class="sm"><i>Les entrées et sorties par compte incluent les virements internes.</i></p>
-  <h3>3. Recettes du mois</h3>${kv(D.rec,D.tr,'Nature')}<p class="sm">${D.nRec} reçu(s) émis.</p>
-  <h3>4. Dépenses du mois</h3>${kv(D.dep,D.td,'Nature')}
-  <h3>5. Recouvrement de la scolarité au ${fdate(D.last)}</h3>${D.byCls.length?`<table class="pr-tbl"><tr><th>Classe</th><th${n}>Effectif</th><th${n}>Attendu</th><th${n}>Encaissé</th><th${n}>Reste</th><th${n}>Taux</th></tr>${D.byCls.map(x=>`<tr><td>${esc(x.name)}</td><td${n}>${x.n}</td><td${n}>${fmt(x.d)}</td><td${n}>${fmt(x.p)}</td><td${n}>${fmt(x.r)}</td><td${n}>${x.d?Math.round(x.p/x.d*100):0} %</td></tr>`).join('')}<tr><th>TOTAL</th><th${n}>${D.byCls.reduce((a,x)=>a+x.n,0)}</th><th${n}>${fmt(D.due)}</th><th${n}>${fmt(D.paid)}</th><th${n}>${fmt(D.due-D.paid)}</th><th${n}>${D.rate} %</th></tr></table>`:'<p><i>Aucun élève.</i></p>'}
-  <h3>6. Salaires de ${fmonth(m)}</h3>${D.sal.length?`<table class="pr-tbl"><tr><th>Nom</th><th>Poste</th><th${n}>Net payé</th><th>Date</th><th>État</th></tr>${D.sal.map(r=>`<tr><td>${esc(r.s.nom)}</td><td>${esc(r.s.poste)}</td><td${n}>${r.x?fmt(r.x.net):''}</td><td>${r.x?fdate(r.x.date):''}</td><td>${r.x?'Payé':'<b>Non payé</b>'}</td></tr>`).join('')}<tr><th colspan="2">TOTAL (${D.sal.filter(r=>r.x).length}/${D.sal.length} payés)</th><th${n}>${fmt(D.sal.reduce((a,r)=>a+(r.x?r.x.net:0),0))}</th><th colspan="2"></th></tr></table>`:'<p><i>Aucun personnel enregistré.</i></p>'}
-  <h3>7. Élèves en retard au ${fdate(D.last)}</h3>${D.late.length?`<table class="pr-tbl"><tr><th>N°</th><th>Élève</th><th>Classe</th><th>Téléphone parent</th><th${n}>Échu impayé</th><th${n}>Reste (année)</th></tr>${D.late.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(stName(x.s))}</td><td>${esc(cls(x.s.classId).name)}</td><td>${esc(x.s.tel||'')}</td><td${n}>${fmt(x.late)}</td><td${n}>${fmt(x.r)}</td></tr>`).join('')}<tr><th colspan="4">TOTAL</th><th${n}>${fmt(D.lateAmt)}</th><th${n}>${fmt(D.late.reduce((a,x)=>a+x.r,0))}</th></tr></table>`:'<p><i>Aucun élève en retard.</i></p>'}
-  <h3>8. Contrôle : annulations et corrections du mois</h3>${D.ctrl.length?`<table class="pr-tbl"><tr><th>Date</th><th>Par</th><th>Détail</th></tr>${D.ctrl.map(l=>`<tr><td style="white-space:nowrap">${fdt(l.ts)}</td><td>${roleName(l.role)}</td><td>${esc(l.msg)}</td></tr>`).join('')}</table>`:'<p><i>Aucune annulation ni correction ce mois-ci.</i></p>'}`;
+  ${H('Trésorerie')}<table class="pr-tbl"><tr><th>Compte</th><th${n}>Solde au ${fdate(dayBefore(D.first))}</th><th${n}>Entrées</th><th${n}>Sorties</th><th${n}>Solde au ${fdate(D.last)}</th></tr>
+  ${A.map(a=>`<tr><td>${ACC[a]}</td><td${n}>${fmt(D.bs[a])}</td><td${n}>${fmt(D.ai[a])}</td><td${n}>${fmt(D.ao[a])}</td><td${n}>${fmt(D.be[a])}</td></tr>`).join('')}
+  <tr><th>TOTAL</th><th${n}>${fmt(tot(D.bs))}</th><th${n}>${fmt(tot(D.ai))}</th><th${n}>${fmt(tot(D.ao))}</th><th${n}>${fmt(tot(D.be))}</th></tr></table><p class="sm"><i>Les entrées et sorties par compte incluent les virements internes.</i></p>`;
+  if(D.months.length)h+=`${H('Évolution mois par mois')}<table class="pr-tbl"><tr><th>Mois</th><th${n}>Scolarité encaissée</th><th${n}>Total entrées</th><th${n}>Total sorties</th><th${n}>Résultat</th><th${n}>Trésorerie fin de mois</th></tr>${D.months.map(x=>`<tr><td>${cap(fmonth(x.mk))}</td><td${n}>${fmt(x.sc)}</td><td${n}>${fmt(x.i)}</td><td${n}>${fmt(x.o)}</td><td${n}>${fmt(x.i-x.o)}</td><td${n}>${fmt(x.end)}</td></tr>`).join('')}<tr><th>TOTAL</th><th${n}>${fmt(D.months.reduce((a,x)=>a+x.sc,0))}</th><th${n}>${fmt(D.months.reduce((a,x)=>a+x.i,0))}</th><th${n}>${fmt(D.months.reduce((a,x)=>a+x.o,0))}</th><th${n}>${fmt(D.months.reduce((a,x)=>a+x.i-x.o,0))}</th><th></th></tr></table>`;
+  h+=`${H('Recettes de la période')}${kv(D.rec,D.tr,'Nature')}<p class="sm">${D.nRec} reçu(s) émis.</p>
+  ${H('Dépenses de la période')}${kv(D.dep,D.td,'Nature')}
+  ${H('Recouvrement de la scolarité au '+fdate(D.last))}${D.byCls.length?`<table class="pr-tbl"><tr><th>Classe</th><th${n}>Effectif</th><th${n}>Soldés</th><th${n}>Attendu</th><th${n}>Encaissé</th><th${n}>Reste</th><th${n}>Taux</th></tr>${D.byCls.map(x=>`<tr><td>${esc(x.name)}</td><td${n}>${x.n}</td><td${n}>${x.sold}</td><td${n}>${fmt(x.d)}</td><td${n}>${fmt(x.p)}</td><td${n}>${fmt(x.r)}</td><td${n}>${x.d?Math.round(x.p/x.d*100):0} %</td></tr>`).join('')}<tr><th>TOTAL</th><th${n}>${D.byCls.reduce((a,x)=>a+x.n,0)}</th><th${n}>${D.byCls.reduce((a,x)=>a+x.sold,0)}</th><th${n}>${fmt(D.due)}</th><th${n}>${fmt(D.paid)}</th><th${n}>${fmt(D.due-D.paid)}</th><th${n}>${D.rate} %</th></tr></table>`:'<p><i>Aucun élève.</i></p>'}`;
+  if(P.kind==='mois')h+=`${H('Salaires de '+fmonth(D.first.slice(0,7)))}${D.sal.length?`<table class="pr-tbl"><tr><th>Nom</th><th>Poste</th><th${n}>Net payé</th><th>Date</th><th>État</th></tr>${D.sal.map(r=>`<tr><td>${esc(r.s.nom)}</td><td>${esc(r.s.poste)}</td><td${n}>${r.x?fmt(r.x.net):''}</td><td>${r.x?fdate(r.x.date):''}</td><td>${r.x?'Payé':'<b>Non payé</b>'}</td></tr>`).join('')}<tr><th colspan="2">TOTAL (${D.sal.filter(r=>r.x).length}/${D.sal.length} payés)</th><th${n}>${fmt(D.sal.reduce((a,r)=>a+r.net,0))}</th><th colspan="2"></th></tr></table>`:'<p><i>Aucun personnel enregistré.</i></p>'}`;
+  else h+=`${H('Salaires de la période ('+D.nMonths+' mois)')}${D.sal.length?`<table class="pr-tbl"><tr><th>Nom</th><th>Poste</th><th${n}>Mois payés</th><th${n}>Total net payé</th></tr>${D.sal.map(r=>`<tr><td>${esc(r.s.nom)}</td><td>${esc(r.s.poste)}</td><td${n}>${r.n} / ${D.nMonths}</td><td${n}>${fmt(r.net)}</td></tr>`).join('')}<tr><th colspan="3">TOTAL</th><th${n}>${fmt(D.sal.reduce((a,r)=>a+r.net,0))}</th></tr></table>`:'<p><i>Aucun personnel enregistré.</i></p>'}`;
+  h+=`${H('Élèves en retard au '+fdate(D.last))}${D.late.length?`<table class="pr-tbl"><tr><th>N°</th><th>Élève</th><th>Classe</th><th>Téléphone parent</th><th${n}>Échu impayé</th><th${n}>Reste (année)</th></tr>${D.late.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(stName(x.s))}</td><td>${esc(cls(x.s.classId).name)}</td><td>${esc(x.s.tel||'')}</td><td${n}>${fmt(x.late)}</td><td${n}>${fmt(x.r)}</td></tr>`).join('')}<tr><th colspan="4">TOTAL</th><th${n}>${fmt(D.lateAmt)}</th><th${n}>${fmt(D.late.reduce((a,x)=>a+x.r,0))}</th></tr></table>`:'<p><i>Aucun élève en retard.</i></p>'}
+  ${H('Contrôle : annulations et corrections de la période')}${D.ctrl.length?`<table class="pr-tbl"><tr><th>Date</th><th>Par</th><th>Détail</th></tr>${D.ctrl.map(l=>`<tr><td style="white-space:nowrap">${fdt(l.ts)}</td><td>${roleName(l.role)}</td><td>${esc(l.msg)}</td></tr>`).join('')}</table>`:'<p><i>Aucune annulation ni correction sur la période.</i></p>'}`;
+  return h;
 }
-function printMonthly(m){printHTML(prHead('RAPPORT FINANCIER MENSUEL',cap(fmonth(m)))+monthlyHTML(m)+'<div class="sig"><div>Le Comptable</div><div>Le Président du Conseil d\'administration</div></div><p style="text-align:center;font-size:10px;margin-top:20px">Application réalisée par Arnaud DAVO</p>');}
+function printReport(P){printHTML(prHead(P.title,P.label)+reportHTML(P)+'<div class="sig"><div>Le Comptable</div><div>Le Président du Conseil d\'administration</div></div><p style="text-align:center;font-size:10px;margin-top:20px">Application réalisée par Arnaud DAVO</p>');}
 function loadScript(src){return new Promise((res,rej)=>{const e=document.createElement('script');e.src=src;e.onload=res;e.onerror=()=>{e.remove();rej(new Error(src));};document.head.appendChild(e);});}
 async function loadPdfLib(){
   const ok=()=>window.jspdf&&window.jspdf.jsPDF&&window.jspdf.jsPDF.API&&window.jspdf.jsPDF.API.autoTable;
   if(ok())return;if(!(window.jspdf&&window.jspdf.jsPDF))await loadScript(JSPDF_URL);await loadScript(AUTOTABLE_URL);if(!ok())throw new Error('pdf');
 }
 function pdfTxt(t){return String(t==null?'':t).replace(/→/g,'->').replace(/[  ]/g,' ').replace(/[^\x00-\xFF–—‘’“”•…€œŒ]/g,'').trim();}
-async function downloadMonthlyPDF(m){
-  if(!m)return toast('Choisissez un mois','err');
+async function downloadReport(P){
   toast('Préparation du PDF…');
-  try{await loadPdfLib();}catch(e){toast('Le PDF demande une connexion internet. L\'impression s\'ouvre : choisissez « Enregistrer en PDF ».','err');printMonthly(m);return;}
-  const D=monthlyData(m),S=DB.settings,A=Object.keys(ACC),tot=o=>A.reduce((a,k)=>a+o[k],0),T=pdfTxt,F=x=>T(fmt(x));
-  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),G=[11,93,59];
+  try{await loadPdfLib();}catch(e){toast('Le PDF demande une connexion internet. L\'impression s\'ouvre : choisissez « Enregistrer en PDF ».','err');printReport(P);markReport(P);return;}
+  const D=periodData(P),S=DB.settings,A=Object.keys(ACC),tot=o=>A.reduce((a,kk)=>a+o[kk],0),T=pdfTxt;
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),G=[11,93,59];let k=0;
   doc.setFillColor(...G);doc.rect(0,0,210,28,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.setFontSize(13);doc.text(T(S.school),14,11);
   doc.setFont('helvetica','normal');doc.setFontSize(8.5);doc.text(T([S.address,S.phone?'Tél. '+S.phone:''].filter(Boolean).join('  ·  ')),14,17);doc.text(T('Année scolaire '+S.year),14,22.5);
-  doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('RAPPORT FINANCIER MENSUEL',105,40,{align:'center'});
-  doc.setFontSize(12.5);doc.setFont('helvetica','normal');doc.text(T(cap(fmonth(m))),105,47,{align:'center'});
-  doc.setFontSize(8.5);doc.setTextColor(110);doc.text(T('Édité le '+fdt(new Date().toISOString())+' – '+roleName(ROLE)+(D.current?' – mois en cours : chiffres provisoires':'')),105,53,{align:'center'});doc.setTextColor(0);
+  doc.setTextColor(0);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text(T(P.title),105,40,{align:'center'});
+  doc.setFontSize(P.kind==='mois'?12.5:11);doc.setFont('helvetica','normal');doc.text(T(P.label),105,47,{align:'center'});
+  doc.setFontSize(8.5);doc.setTextColor(110);doc.text(T('Édité le '+fdt(new Date().toISOString())+' – '+roleName(ROLE)+(D.current?' – période en cours : chiffres provisoires':'')),105,53,{align:'center'});doc.setTextColor(0);
   let y=62;
-  const sec=t=>{if(y>262){doc.addPage();y=20;}doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(...G);doc.text(T(t),14,y);doc.setTextColor(0);doc.setFont('helvetica','normal');y+=2.5;};
+  const sec=t=>{if(y>262){doc.addPage();y=20;}doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(...G);doc.text(T((++k)+'. '+t),14,y);doc.setTextColor(0);doc.setFont('helvetica','normal');y+=2.5;};
   const note=t=>{doc.setFontSize(8);doc.setTextColor(110);doc.text(T(t),14,y-4);doc.setTextColor(0);y+=2;};
-  const R={halign:'right'};
-  const al=(cs,i)=>({halign:(cs&&cs[i]&&cs[i].halign)||'left'});
+  const R={halign:'right'},al=(cs,i)=>({halign:(cs&&cs[i]&&cs[i].halign)||'left'});
   const table=(head,body,foot,cs)=>{doc.autoTable({startY:y,head:[head.map((c,i)=>({content:T(c),styles:al(cs,i)}))],body:body.map(r=>r.map(c=>T(c))),foot:foot?[foot.map((c,i)=>({content:T(c),styles:al(cs,i)}))]:undefined,showFoot:'lastPage',theme:'grid',
     styles:{fontSize:8.5,cellPadding:1.7,lineColor:[200,208,204],lineWidth:.2},headStyles:{fillColor:G,textColor:255,fontStyle:'bold'},footStyles:{fillColor:[232,240,235],textColor:20,fontStyle:'bold'},
     columnStyles:cs||{},margin:{left:14,right:14}});y=doc.lastAutoTable.finalY+8;};
-  const kvRows=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([k,v])=>[k,fmt(v)]);
-  sec('1. Synthèse');
-  table(['Indicateur','Valeur','Indicateur','Valeur'],[['Entrées du mois',fmt(D.tr),'Sorties du mois',fmt(D.td)],['Résultat du mois',fmt(D.tr-D.td),'Trésorerie en fin de mois',fmt(tot(D.be))],['Taux de recouvrement au '+fdate(D.last),D.rate+' %','Élèves en retard',D.late.length+' ('+fmt(D.lateAmt)+')']],null,{1:Object.assign({fontStyle:'bold'},R),3:Object.assign({fontStyle:'bold'},R)});
-  sec('2. Trésorerie');
-  table(['Compte','Solde au '+fdate(D.first),'Entrées','Sorties','Solde au '+fdate(D.last)],A.map(k=>[ACC[k],fmt(D.bs[k]),fmt(D.ai[k]),fmt(D.ao[k]),fmt(D.be[k])]),['TOTAL',fmt(tot(D.bs)),fmt(tot(D.ai)),fmt(tot(D.ao)),fmt(tot(D.be))],{1:R,2:R,3:R,4:R});
+  const kvRows=o=>Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([kk,v])=>[kk,fmt(v)]);
+  sec('Synthèse');
+  table(['Indicateur','Valeur','Indicateur','Valeur'],[['Entrées de la période',fmt(D.tr),'Sorties de la période',fmt(D.td)],['Résultat de la période',fmt(D.tr-D.td),'Trésorerie au '+fdate(D.last),fmt(tot(D.be))],['Taux de recouvrement au '+fdate(D.last),D.rate+' %','Élèves en retard',D.late.length+' ('+fmt(D.lateAmt)+')']],null,{1:Object.assign({fontStyle:'bold'},R),3:Object.assign({fontStyle:'bold'},R)});
+  sec('Trésorerie');
+  table(['Compte','Solde au '+fdate(dayBefore(D.first)),'Entrées','Sorties','Solde au '+fdate(D.last)],A.map(a=>[ACC[a],fmt(D.bs[a]),fmt(D.ai[a]),fmt(D.ao[a]),fmt(D.be[a])]),['TOTAL',fmt(tot(D.bs)),fmt(tot(D.ai)),fmt(tot(D.ao)),fmt(tot(D.be))],{1:R,2:R,3:R,4:R});
   note('Les entrées et sorties par compte incluent les virements internes.');
-  sec('3. Recettes du mois ('+D.nRec+' reçu(s) émis)');
+  if(D.months.length){sec('Évolution mois par mois');
+    table(['Mois','Scolarité encaissée','Total entrées','Total sorties','Résultat','Trésorerie fin de mois'],D.months.map(x=>[cap(fmonth(x.mk)),fmt(x.sc),fmt(x.i),fmt(x.o),fmt(x.i-x.o),fmt(x.end)]),['TOTAL',fmt(D.months.reduce((a,x)=>a+x.sc,0)),fmt(D.months.reduce((a,x)=>a+x.i,0)),fmt(D.months.reduce((a,x)=>a+x.o,0)),fmt(D.months.reduce((a,x)=>a+x.i-x.o,0)),''],{1:R,2:R,3:R,4:R,5:R});}
+  sec('Recettes de la période ('+D.nRec+' reçu(s) émis)');
   table(['Nature','Montant'],kvRows(D.rec).length?kvRows(D.rec):[['Aucune recette','']],['TOTAL',fmt(D.tr)],{1:R});
-  sec('4. Dépenses du mois');
+  sec('Dépenses de la période');
   table(['Nature','Montant'],kvRows(D.dep).length?kvRows(D.dep):[['Aucune dépense','']],['TOTAL',fmt(D.td)],{1:R});
-  sec('5. Recouvrement de la scolarité au '+fdate(D.last));
-  if(D.byCls.length)table(['Classe','Effectif','Attendu','Encaissé','Reste','Taux'],D.byCls.map(x=>[x.name,String(x.n),fmt(x.d),fmt(x.p),fmt(x.r),(x.d?Math.round(x.p/x.d*100):0)+' %']),['TOTAL',String(D.byCls.reduce((a,x)=>a+x.n,0)),fmt(D.due),fmt(D.paid),fmt(D.due-D.paid),D.rate+' %'],{1:R,2:R,3:R,4:R,5:R});
+  sec('Recouvrement de la scolarité au '+fdate(D.last));
+  if(D.byCls.length)table(['Classe','Effectif','Soldés','Attendu','Encaissé','Reste','Taux'],D.byCls.map(x=>[x.name,String(x.n),String(x.sold),fmt(x.d),fmt(x.p),fmt(x.r),(x.d?Math.round(x.p/x.d*100):0)+' %']),['TOTAL',String(D.byCls.reduce((a,x)=>a+x.n,0)),String(D.byCls.reduce((a,x)=>a+x.sold,0)),fmt(D.due),fmt(D.paid),fmt(D.due-D.paid),D.rate+' %'],{1:R,2:R,3:R,4:R,5:R,6:R});
   else table(['Classe'],[['Aucun élève']]);
-  sec('6. Salaires de '+fmonth(m));
-  if(D.sal.length)table(['Nom','Poste','Net payé','Date','État'],D.sal.map(r=>[r.s.nom,r.s.poste,r.x?fmt(r.x.net):'',r.x?fdate(r.x.date):'',r.x?'Payé':'Non payé']),['TOTAL ('+D.sal.filter(r=>r.x).length+'/'+D.sal.length+' payés)','',fmt(D.sal.reduce((a,r)=>a+(r.x?r.x.net:0),0)),'',''],{2:R});
-  else table(['Nom'],[['Aucun personnel enregistré']]);
-  sec('7. Élèves en retard au '+fdate(D.last));
+  if(P.kind==='mois'){sec('Salaires de '+fmonth(D.first.slice(0,7)));
+    if(D.sal.length)table(['Nom','Poste','Net payé','Date','État'],D.sal.map(r=>[r.s.nom,r.s.poste,r.x?fmt(r.x.net):'',r.x?fdate(r.x.date):'',r.x?'Payé':'Non payé']),['TOTAL ('+D.sal.filter(r=>r.x).length+'/'+D.sal.length+' payés)','',fmt(D.sal.reduce((a,r)=>a+r.net,0)),'',''],{2:R});
+    else table(['Nom'],[['Aucun personnel enregistré']]);}
+  else{sec('Salaires de la période ('+D.nMonths+' mois)');
+    if(D.sal.length)table(['Nom','Poste','Mois payés','Total net payé'],D.sal.map(r=>[r.s.nom,r.s.poste,r.n+' / '+D.nMonths,fmt(r.net)]),['TOTAL','','',fmt(D.sal.reduce((a,r)=>a+r.net,0))],{2:R,3:R});
+    else table(['Nom'],[['Aucun personnel enregistré']]);}
+  sec('Élèves en retard au '+fdate(D.last));
   if(D.late.length)table(['N°','Élève','Classe','Tél. parent','Échu impayé','Reste (année)'],D.late.map((x,i)=>[String(i+1),stName(x.s),cls(x.s.classId).name,x.s.tel||'',fmt(x.late),fmt(x.r)]),['','TOTAL','','',fmt(D.lateAmt),fmt(D.late.reduce((a,x)=>a+x.r,0))],{4:R,5:R});
   else table(['Élèves'],[['Aucun élève en retard']]);
-  sec('8. Contrôle : annulations et corrections du mois');
+  sec('Contrôle : annulations et corrections de la période');
   if(D.ctrl.length)table(['Date','Par','Détail'],D.ctrl.map(l=>[fdt(l.ts),roleName(l.role),l.msg]),null,{0:{cellWidth:28},1:{cellWidth:28}});
-  else table(['Contrôle'],[['Aucune annulation ni correction ce mois-ci']]);
+  else table(['Contrôle'],[['Aucune annulation ni correction sur la période']]);
   if(y>250){doc.addPage();y=25;}
   doc.setFontSize(10);doc.setFont('helvetica','bold');doc.text('Le Comptable',30,y+4);doc.text(T('Le Président du Conseil d\'administration'),196,y+4,{align:'right'});
-  const N=doc.getNumberOfPages();
-  for(let i=1;i<=N;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(120);doc.text(T('Rapport de '+fmonth(m)),14,290);doc.text('Application réalisée par Arnaud DAVO',105,290,{align:'center'});doc.text('Page '+i+' / '+N,196,290,{align:'right'});}
-  doc.save('rapport_mensuel_'+m+'.pdf');
-  log('Rapport mensuel PDF téléchargé ('+fmonth(m)+')');save();toast('Rapport PDF téléchargé','ok');
+  const N=doc.getNumberOfPages(),foot=P.kind==='mois'?'Rapport de '+fmonth(D.first.slice(0,7)):P.kind==='trim'?'Rapport – '+P.short+' '+S.year:'Rapport annuel '+S.year;
+  for(let i=1;i<=N;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(120);doc.text(T(foot),14,290);doc.text('Application réalisée par Arnaud DAVO',105,290,{align:'center'});doc.text('Page '+i+' / '+N,196,290,{align:'right'});}
+  doc.save(P.file+'.pdf');
+  markReport(P);log('Rapport PDF téléchargé : '+P.title.toLowerCase()+' – '+P.label);save();toast('Rapport PDF téléchargé','ok');if(ROLE)render();
+}
+function markReport(P){if(P.kind!=='mois'&&!(DB.settings.reportsDone||{})[P.key]&&today()>P.last){DB.settings.reportsDone=DB.settings.reportsDone||{};DB.settings.reportsDone[P.key]=new Date().toISOString();save();}}
+/* compatibilité */
+function downloadMonthlyPDF(m){if(!m)return toast('Choisissez un mois','err');return downloadReport(periodMonth(m));}
+function printMonthly(m){printReport(periodMonth(m));}
+function currentPeriod(){const k=FILTER.rk||'mois';return k==='trim'?periodTrim(+(FILTER.t||0)):k==='an'?periodYear():periodMonth(FILTER.m||today().slice(0,7));}
+function pendingReports(){
+  const t=today(),done=DB.settings.reportsDone||{},out=[];
+  DB.settings.trimesters.forEach((x,i)=>{if(x.end&&x.end<t&&!done['T'+(i+1)+'-'+DB.settings.year])out.push(periodTrim(i));});
+  const Y=periodYear();if(Y.last<t&&!done[Y.key])out.push(Y);
+  return out;
 }
 
 /* ---------- Paramètres ---------- */
@@ -1122,6 +1158,9 @@ function viewParams(){
    ${T.some(t=>!t.entry&&!t.date)?'<div class="alert warn" style="margin:10px 0 0">Une tranche n\'a ni date limite ni « À l\'inscription » : elle ne sera jamais comptée en retard.</div>':''}
    ${E?'<div class="row" style="margin-top:10px"><button class="btn" onclick="addTranche()">＋ Ajouter une tranche</button></div>':''}
   </div>
+
+  <div class="card"><h3>📆 Trimestres (rapports trimestriels et annuel)</h3><p class="sm mut" style="margin-top:0">Le rapport annuel couvre du début du 1er trimestre à la fin du dernier.</p>
+   <div class="tbl"><table><tr><th>Trimestre</th><th>Début</th><th>Fin</th></tr>${S.trimesters.map((t,i)=>`<tr><td><input class="i" id="q_l_${i}" value="${esc(t.label)}"${dis}></td><td><input class="i" type="date" id="q_s_${i}" value="${esc(t.start)}"${dis}></td><td><input class="i" type="date" id="q_e_${i}" value="${esc(t.end)}"${dis}></td></tr>`).join('')}</table></div></div>
 
   <div class="card"><h3>💰 Soldes d'ouverture</h3><p class="sm mut" style="margin-top:0">Argent disponible au moment où vous commencez à utiliser l'application.</p><div class="f">
    ${Object.keys(ACC).map(k=>`<div><label class="l">${ACC[k]}</label><input class="i" id="o_${k}" type="number" value="${+S.opening[k]||0}"${dis}></div>`).join('')}</div></div>
@@ -1164,6 +1203,7 @@ function saveParams(){
     if(before!==JSON.stringify([c.ins,c.tr]))changes.push(n+' : '+fmt(old)+' → '+fmt(c.ins+c.fee));});
   S.tranches.forEach(t=>{t.label=val('t_l_'+t.id)||t.label;t.date=val('t_d_'+t.id);const e=document.getElementById('t_e_'+t.id);t.entry=!!(e&&e.checked);});
   S.fgDetail=parseFg(val('l_fg'));
+  S.trimesters.forEach((t,i)=>{t.label=val('q_l_'+i)||t.label;t.start=val('q_s_'+i)||t.start;t.end=val('q_e_'+i)||t.end;});
   const op=JSON.stringify(S.opening);Object.keys(ACC).forEach(k=>S.opening[k]=num(val('o_'+k)));if(op!==JSON.stringify(S.opening))changes.push('soldes d\'ouverture modifiés');
   const lines=id=>val(id).split('\n').map(x=>x.trim()).filter(Boolean);
   S.expenseCats=lines('l_exp');S.incomeCats=lines('l_inc');S.posts=lines('l_post');S.payTypes=lines('l_pay');if(!S.payTypes.includes('Scolarité'))S.payTypes.unshift('Scolarité');
