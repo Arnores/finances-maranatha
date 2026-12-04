@@ -317,7 +317,7 @@ function render(){
     <button class="lockbtn" onclick="logout()">🔒 Quitter</button></header>
     <nav class="tabs">${nav}</nav><main id="main">${VIEWS[VIEW][2]()}</main><div class="credit">Application réalisée par <b>Arnaud DAVO</b></div>`;
 }
-function go(v){VIEW=v;FILTER={};render();window.scrollTo(0,0);}
+function go(v){VIEW=v;FILTER={};SEL.clear();render();window.scrollTo(0,0);}
 function refresh(){const r=document.getElementById('res');const f=VIEWS[VIEW][3];if(r&&f)r.innerHTML=f();}
 function setF(k,v){FILTER[k]=v;refresh();}
 
@@ -432,7 +432,7 @@ function viewEleves(){
     <input class="i" placeholder="🔍 Rechercher (nom, matricule, parent)" oninput="setF('q',this.value)">
     <select class="i" onchange="setF('cls',this.value)"><option value="">Toutes les classes</option>${opts(C.map(c=>[c.id,c.name]))}</select>
     <select class="i" onchange="setF('st',this.value)"><option value="">Tous (inscrits)</option><option value="retard">En retard</option><option value="ajour">À jour</option><option value="solde">Soldés</option><option value="parti">Partis / radiés</option></select>
-    ${canEdit()?`<button class="btn pri" onclick="formStudent()">＋ Nouvel élève</button>`:''}
+    ${canEdit()?`<button class="btn" onclick="formImport()">⬆ Importer une liste</button><button class="btn pri" onclick="formStudent()">＋ Nouvel élève</button>`:''}
   </div><div id="res">${resEleves()}</div>`;
 }
 function resEleves(){
@@ -444,17 +444,19 @@ function resEleves(){
   rows.sort((a,b)=>clsIndex(a.s.classId)-clsIndex(b.s.classId)||stName(a.s).localeCompare(stName(b.s)));
   if(!rows.length) return `<div class="card empty">${DB.students.length?'Aucun élève ne correspond.':'Aucun élève inscrit. '+(canEdit()?'Commencez par « Nouvel élève ».':'')}</div>`;
   const tot=rows.reduce((a,r)=>(a.d+=r.d,a.p+=r.p,a.r+=Math.max(0,r.d-r.p),a),{d:0,p:0,r:0});
-  return `<div class="tbl"><table><thead><tr><th class="hide-m">Matricule</th><th>Élève</th><th>Classe</th><th class="n hide-m">Attendu</th><th class="n">Payé</th><th class="n">Reste</th><th>Statut</th><th></th></tr></thead><tbody>
-  ${rows.map(r=>`<tr><td class="hide-m mut">${esc(r.s.mat)}</td><td><button class="btn link" onclick="ficheStudent('${r.s.id}')">${esc(stName(r.s))}</button>${+r.s.remise?' <span class="badge b-grey" title="Réduction accordée">-'+fmt(r.s.remise)+'</span>':''}</td><td>${esc(cls(r.s.classId).name)}</td><td class="n hide-m">${fmt(r.d)}</td><td class="n">${fmt(r.p)}</td><td class="n"><b>${fmt(Math.max(0,r.d-r.p))}</b></td><td><span class="badge ${r.x.c}">${r.x.l}</span></td><td class="n">${canEdit()&&r.s.active!==false&&r.x.k!=='solde'?`<button class="btn sm pri" onclick="formPayment('${r.s.id}')">Encaisser</button>`:''}</td></tr>`).join('')}
-  </tbody><tfoot><tr><td class="hide-m"></td><td>${rows.length} élève${rows.length>1?'s':''}</td><td></td><td class="n hide-m">${fmt(tot.d)}</td><td class="n">${fmt(tot.p)}</td><td class="n">${fmt(tot.r)}</td><td colspan="2"></td></tr></tfoot></table></div>`;
+  const E=canEdit(),ids=rows.map(r=>r.s.id).join(','),allOn=rows.length&&rows.every(r=>SEL.has(r.s.id));
+  const bar=E?(SEL.size?`<div class="alert info row" style="position:sticky;top:104px;z-index:6"><b>${SEL.size} élève(s) sélectionné(s)</b><span class="sp"></span><span class="sm">Déplacer vers</span><select class="i" id="mv_cl" style="width:auto;padding:6px 8px">${opts([['','— classe —']].concat(DB.settings.classes.map(c=>[c.id,c.name])))}</select><button class="btn sm pri" onclick="moveSel()">Déplacer</button><button class="btn sm" onclick="SEL.clear();refresh()">Annuler la sélection</button></div>`:`<p class="sm mut" style="margin:-4px 0 8px">Cochez des élèves pour les changer de classe en une fois.</p>`):'';
+  return `${bar}<div class="tbl"><table><thead><tr>${E?`<th style="width:34px"><input type="checkbox" title="Tout cocher" ${allOn?'checked':''} onchange="toggleAll(this.checked,'${ids}')" style="width:18px;height:18px"></th>`:''}<th class="hide-m">Matricule</th><th>Élève</th><th>Classe</th><th class="n hide-m">Attendu</th><th class="n">Payé</th><th class="n">Reste</th><th>Statut</th><th></th></tr></thead><tbody>
+  ${rows.map(r=>`<tr${SEL.has(r.s.id)?' style="background:#eef5fd"':''}>${E?`<td><input type="checkbox" ${SEL.has(r.s.id)?'checked':''} onchange="toggleSel('${r.s.id}',this.checked)" style="width:18px;height:18px"></td>`:''}<td class="hide-m mut">${esc(r.s.mat)}</td><td><button class="btn link" onclick="ficheStudent('${r.s.id}')">${esc(stName(r.s))}</button>${+r.s.remise?' <span class="badge b-grey" title="Réduction accordée">-'+fmt(r.s.remise)+'</span>':''}</td><td>${esc(cls(r.s.classId).name)}</td><td class="n hide-m">${fmt(r.d)}</td><td class="n">${fmt(r.p)}</td><td class="n"><b>${fmt(Math.max(0,r.d-r.p))}</b></td><td><span class="badge ${r.x.c}">${r.x.l}</span></td><td class="n">${canEdit()&&r.s.active!==false&&r.x.k!=='solde'?`<button class="btn sm pri" onclick="formPayment('${r.s.id}')">Encaisser</button>`:''}</td></tr>`).join('')}
+  </tbody><tfoot><tr>${E?'<td></td>':''}<td class="hide-m"></td><td>${rows.length} élève${rows.length>1?'s':''}</td><td></td><td class="n hide-m">${fmt(tot.d)}</td><td class="n">${fmt(tot.p)}</td><td class="n">${fmt(tot.r)}</td><td colspan="2"></td></tr></tfoot></table></div>`;
 }
 function formStudent(id){
   if(!canEdit())return;
-  const s=id?stu(id):{nom:'',prenom:'',sexe:'M',classId:FILTER.cls||DB.settings.classes[0]?.id,parent:'',tel:'',remise:0,remiseMotif:'',active:true,birth:''};
+  const s=id?stu(id):{nom:'',prenom:'',sexe:'',classId:FILTER.cls||DB.settings.classes[0]?.id,parent:'',tel:'',remise:0,remiseMotif:'',active:true,birth:''};
   openModal(id?'Modifier l\'élève':'Nouvel élève',`<div class="f">
    <div><label class="l">Nom *</label><input class="i" id="e_nom" value="${esc(s.nom)}" style="text-transform:uppercase"></div>
    <div><label class="l">Prénoms *</label><input class="i" id="e_pre" value="${esc(s.prenom)}"></div>
-   <div><label class="l">Sexe</label><select class="i" id="e_sx">${opts([['M','Garçon'],['F','Fille']],s.sexe)}</select></div>
+   <div><label class="l">Sexe</label><select class="i" id="e_sx">${opts([['','Non renseigné'],['M','Garçon'],['F','Fille']],s.sexe||'')}</select></div>
    <div><label class="l">Date de naissance</label><input class="i" id="e_bd" type="date" value="${esc(s.birth||'')}"></div>
    <div><label class="l">Classe *</label><select class="i" id="e_cl">${opts(DB.settings.classes.map(c=>[c.id,c.name+' – '+fmt((+c.ins||0)+(+c.fee||0))]),s.classId)}</select></div>
    <div><label class="l">Parent / tuteur</label><input class="i" id="e_par" value="${esc(s.parent||'')}"></div>
@@ -476,6 +478,70 @@ function saveStudent(id){
     DB.students.push(s);log('Inscription élève '+s.mat+' '+stName(s)+' ('+cls(s.classId).name+')');
   }
   saveStudent._ok=false;save();closeModal();render();toast('Élève enregistré','ok');
+}
+/* Import d'une liste d'élèves (CSV ou texte collé) */
+let IMPORT=null;
+const SEL=new Set();
+function toggleSel(id,on){if(on)SEL.add(id);else SEL.delete(id);refresh();}
+function toggleAll(on,ids){ids.split(',').filter(Boolean).forEach(id=>on?SEL.add(id):SEL.delete(id));refresh();}
+function moveSel(){
+  if(!canEdit()||!SEL.size)return;const to=val('mv_cl');if(!to)return toast('Choisissez la classe de destination','err');
+  const list=[...SEL].map(stu).filter(s=>s&&s.classId!==to),c=cls(to);if(!list.length)return toast('Ces élèves sont déjà dans cette classe','err');
+  const pm=paidMap(),withPay=list.filter(s=>pm[s.id]).length,diff=list.filter(s=>{const a=cls(s.classId);return (+a.ins||0)+(+a.fee||0)!==(+c.ins||0)+(+c.fee||0);}).length;
+  confirmBox(`Déplacer <b>${list.length} élève(s)</b> vers <b>${esc(c.name)}</b> ?${diff?`<br><br>Attention : les frais de ${esc(c.name)} sont différents pour ${diff} d'entre eux ; leur total dû sera recalculé${withPay?' (les versements déjà faits sont conservés)':''}.`:''}`,()=>{
+    list.forEach(s=>{log('Changement de classe : '+s.mat+' '+stName(s)+' – '+cls(s.classId).name+' → '+c.name);s.classId=to;});
+    SEL.clear();save();render();toast(list.length+' élève(s) déplacé(s) vers '+c.name,'ok');},'Déplacer');
+}
+function normTxt(t){return String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,' ').trim();}
+function parseList(txt){
+  const lines=String(txt||'').replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());
+  if(!lines.length)return {rows:[],errors:[]};
+  const sep=[';','\t',','].find(c=>lines[0].includes(c))||';';
+  const split=l=>{const o=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}else if(ch==='"')q=true;else if(ch===sep){o.push(cur);cur='';}else cur+=ch;}o.push(cur);return o.map(x=>x.trim());};
+  const head=split(lines[0]).map(normTxt),idx=k=>head.findIndex(h=>k.some(x=>h.startsWith(x)));
+  let map={nom:idx(['nom']),pre:idx(['prenom']),cl:idx(['classe']),sx:idx(['sexe','genre']),par:idx(['parent','tuteur']),tel:idx(['tel','contact'])},start=1;
+  if(map.nom<0||map.cl<0){map={nom:0,pre:1,cl:2,sx:3,par:4,tel:5};start=0;}
+  const rows=[],errors=[],g=(c,k)=>map[k]>=0?(c[map[k]]||''):'';
+  lines.slice(start).forEach((l,i)=>{
+    const c=split(l),nom=g(c,'nom').toUpperCase(),pre=g(c,'pre'),cn=g(c,'cl');if(!nom)return;
+    const cl=DB.settings.classes.find(x=>normTxt(x.name)===normTxt(cn));
+    if(!cl){errors.push('Ligne '+(i+start+1)+' : classe « '+cn+' » inconnue ('+nom+' '+pre+')');return;}
+    const sx=normTxt(g(c,'sx'));
+    rows.push({nom,prenom:pre,classId:cl.id,sexe:sx.startsWith('f')?'F':(sx.startsWith('m')||sx.startsWith('g'))?'M':'',parent:g(c,'par'),tel:g(c,'tel')});
+  });
+  return {rows,errors};
+}
+function formImport(){
+  if(!canEdit())return;IMPORT=null;
+  openModal('Importer une liste d\'élèves',`<p class="sm" style="margin-top:0">Fichier CSV (dans Excel : « Enregistrer sous » → « CSV (séparateur : point-virgule) ») avec les colonnes <b>Nom ; Prénoms ; Classe</b>, et si vous les avez : Sexe ; Parent ; Téléphone. Les classes doivent porter les mêmes noms que dans l'application : ${DB.settings.classes.map(c=>esc(c.name)).join(', ')}.</p>
+   <label class="btn">📂 Choisir le fichier<input type="file" accept=".csv,.txt,text/csv,text/plain" class="hidden" onchange="importListFile(this)"></label>
+   <p class="sm mut" style="margin:12px 0 4px">ou collez la liste ici, puis touchez « Vérifier » :</p>
+   <textarea class="i" id="imp_txt" rows="6" placeholder="Nom;Prénoms;Classe&#10;ADJAFON;Happy;Maternelle 1"></textarea>
+   <div id="imp_res" style="margin-top:10px"></div>
+   <p class="sm mut">Les élèves déjà inscrits (même nom et prénoms) sont ignorés : vous pouvez réimporter une liste sans créer de doublons.</p>`,
+   [{label:'Fermer',fn:closeModal},{label:'Vérifier',fn:()=>analyseImport(val('imp_txt'))},{label:'Importer',cls:'pri',fn:doImport}]);
+}
+function importListFile(inp){
+  const f=inp.files[0];if(!f)return;
+  const done=t=>{document.getElementById('imp_txt').value=t;analyseImport(t);};
+  const rd=new FileReader();rd.onload=()=>{if(/�/.test(rd.result)){const r2=new FileReader();r2.onload=()=>done(r2.result);r2.readAsText(f,'windows-1252');}else done(rd.result);};
+  rd.readAsText(f,'utf-8');inp.value='';
+}
+function analyseImport(txt){
+  const {rows,errors}=parseList(txt),seen=new Set(DB.students.filter(s=>s.active!==false).map(s=>normTxt(s.nom+' '+s.prenom))),ok=[],dup=[];
+  rows.forEach(r=>{const k=normTxt(r.nom+' '+r.prenom);if(seen.has(k))dup.push(r);else{seen.add(k);ok.push(r);}});
+  IMPORT=ok;const byC={};ok.forEach(r=>{const n=cls(r.classId).name;byC[n]=(byC[n]||0)+1;});
+  const box=document.getElementById('imp_res');
+  if(box)box.innerHTML=`<div class="alert ${ok.length?'ok':'warn'}" style="margin:0 0 8px"><b>${ok.length} élève(s) prêt(s) à importer</b>${ok.length?'<br>'+Object.entries(byC).map(([k,v])=>esc(k)+' : '+v).join(' · '):''}</div>${dup.length?`<div class="alert info sm" style="margin:0 0 8px">${dup.length} déjà inscrit(s) ou en double, ignoré(s) : ${dup.slice(0,20).map(r=>esc(r.nom+' '+r.prenom)).join(', ')}${dup.length>20?'…':''}</div>`:''}${errors.length?`<div class="alert warn sm" style="margin:0 0 8px">${errors.length} ligne(s) non importée(s) :<br>${errors.slice(0,15).map(esc).join('<br>')}${errors.length>15?'<br>…':''}</div>`:''}`;
+  return ok;
+}
+function doImport(){
+  if(!canEdit())return;
+  const ok=analyseImport(val('imp_txt'));if(!ok.length)return toast('Aucun élève à importer','err');
+  const S=DB.settings,start=S.year.slice(0,4)+'-09-01';
+  ok.sort((a,b)=>clsIndex(a.classId)-clsIndex(b.classId)||(a.nom+' '+a.prenom).localeCompare(b.nom+' '+b.prenom));
+  ok.forEach(r=>{S.matSeq++;DB.students.push(Object.assign({id:uid(),mat:S.year.slice(2,4)+'-'+String(S.matSeq).padStart(4,'0'),active:true,created:start,birth:'',remise:0,remiseMotif:''},r));});
+  log('Import d\'une liste : '+ok.length+' élève(s)');IMPORT=null;save();closeModal();render();toast(ok.length+' élève(s) importé(s)','ok');
 }
 function ficheStudent(id){
   const s=stu(id),c=cls(s.classId),pm=paidMap(),p=pm[id]||0,d=studentDue(s),x=status(s,p);
