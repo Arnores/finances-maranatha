@@ -224,7 +224,7 @@ function defaultDB(){
   return {version:2,setup:false,salt:uid()+uid(),codes:{},
     settings:{school:'',address:'',phone:'',country:'229',year:'2026-2027',receiptSeq:0,matSeq:0,lastBackup:null,
       opening:{caisse:0,banque:0,momo:0},
-      classes,tranches:tr,fgDetail,trimesters:defaultTrims('2026-2027'),reportsDone:{},
+      classes,tranches:tr,fgDetail,trimesters:defaultTrims('2026-2027','2026-09-14'),reportsDone:{},rentree:'2026-09-14',monthPct:{'2026-09':50},
       expenseCats:['Fournitures & matériel didactique','Entretien & réparations','Eau & électricité','Loyer','Transport','Communication & internet','Impôts & taxes','Cantine','Tenues (achat)','Frais bancaires','Divers'],
       incomeCats:['Don','Subvention','Cotisation APE','Location de locaux','Autre'],
       payTypes:['Scolarité','Tenue supplémentaire','Fêtes scolaires','Cantine','Fournitures','Autre'],
@@ -248,6 +248,7 @@ function load(){
   for(const k in d){if(DB[k]===undefined)DB[k]=d[k];}
   for(const k in d.settings){if(DB.settings[k]===undefined)DB.settings[k]=d.settings[k];}
   normalizeFees();
+  if(!DB.settings.migRentree){const S=DB.settings;S.migRentree=true;S.rentree=S.rentree||'2026-09-14';if(S.trimesters&&S.trimesters[0]&&S.trimesters[0].start===S.year.slice(0,4)+'-09-01')S.trimesters[0].start=S.rentree;S.monthPct=S.monthPct||{};const rm=S.rentree.slice(0,7);if(S.monthPct[rm]===undefined&&+S.rentree.slice(8)>1)S.monthPct[rm]=50;}
   ['Coordonnatrice','Conseiller pédagogique (CP)'].forEach((x,i)=>{if(!DB.settings.posts.includes(x))DB.settings.posts.splice(1+i,0,x);});
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){toast('Impossible d\'enregistrer (mémoire du navigateur pleine ou bloquée).','err');}}
@@ -539,7 +540,7 @@ function analyseImport(txt){
 function doImport(){
   if(!canEdit())return;
   const ok=analyseImport(val('imp_txt'));if(!ok.length)return toast('Aucun élève à importer','err');
-  const S=DB.settings,start=S.year.slice(0,4)+'-09-01';
+  const S=DB.settings,start=S.rentree||S.year.slice(0,4)+'-09-01';
   ok.sort((a,b)=>clsIndex(a.classId)-clsIndex(b.classId)||(a.nom+' '+a.prenom).localeCompare(b.nom+' '+b.prenom));
   ok.forEach(r=>{S.matSeq++;DB.students.push(Object.assign({id:uid(),mat:S.year.slice(2,4)+'-'+String(S.matSeq).padStart(4,'0'),active:true,created:start,birth:'',remise:0,remiseMotif:''},r));});
   log('Import d\'une liste : '+ok.length+' élève(s)');IMPORT=null;save();closeModal();render();toast(ok.length+' élève(s) importé(s)','ok');
@@ -665,7 +666,7 @@ function shareWA(p){
 function exportPays(){csv('paiements.csv',[['N° reçu','Date','Matricule','Élève','Classe','Objet','Précision','Mode','Montant','Versé par','Référence','Annulé']].concat(filteredPays().map(p=>{const s=stu(p.studentId);return [p.no,fdate(p.date),s?s.mat:'',stName(s),s?cls(s.classId).name:'',p.type,p.objet,p.mode,p.amount,p.payer,p.ref,p.cancelled?'OUI – '+p.cancelReason:''];})));}
 
 /* ---------- Correction (traçable) ---------- */
-const LBL={studentId:'Élève',type:'Objet',objet:'Précision',amount:'Montant',mode:'Mode',date:'Date',payer:'Versé par',ref:'Référence',cat:'Catégorie',label:'Libellé',benef:'Bénéficiaire',staffId:'Bénéficiaire',note:'Note',base:'Base',primes:'Primes',otherDed:'Autres retenues',net:'Net',from:'De',to:'Vers'};
+const LBL={ref:'Salaire de référence',pct:'Part du mois (%)',studentId:'Élève',type:'Objet',objet:'Précision',amount:'Montant',mode:'Mode',date:'Date',payer:'Versé par',ref:'Référence',cat:'Catégorie',label:'Libellé',benef:'Bénéficiaire',staffId:'Bénéficiaire',note:'Note',base:'Base',primes:'Primes',otherDed:'Autres retenues',net:'Net',from:'De',to:'Vers'};
 function showV(k,v){if(['amount','base','primes','otherDed','net'].includes(k))return fmt(v);if(k==='date')return fdate(v);if(k==='studentId')return stName(stu(v));if(k==='staffId'){const s=staffOf(v);return s?s.nom:'?';}if(k==='from'||k==='to')return ACC[v];return v===''||v==null?'(vide)':String(v);}
 function applyEdit(r,data,what,why){
   const ch=[];for(const k in data){const a=r[k],b=data[k];if(String(a==null?'':a)!==String(b==null?'':b))ch.push((LBL[k]||k)+' : '+showV(k,a)+' → '+showV(k,b));}
@@ -756,10 +757,14 @@ function viewPersonnel(){
     const sal=DB.salaries.filter(x=>x.month===m&&!x.cancelled);
     const tot=sal.reduce((a,x)=>(a.b+=x.base,a.p+=x.primes,a.r+=x.advDed+x.otherDed,a.n+=x.net,a),{b:0,p:0,r:0,n:0});
     const extra=DB.salaries.filter(x=>x.month===m&&!x.cancelled&&!act.find(s=>s.id===x.staffId));
-    body=`<div class="toolbar"><label class="l" style="margin:0">Mois :</label><input class="i" type="month" value="${m}" style="max-width:190px" onchange="FILTER.month=this.value;render()"><span class="sp"></span>
+    const pct=monthPct(m),PCTS=[100,75,50,25],unpaid=act.filter(s=>!sal.find(y=>y.staffId===s.id)).length;
+    body=`<div class="toolbar"><label class="l" style="margin:0">Mois :</label><input class="i" type="month" value="${m}" style="max-width:190px" onchange="FILTER.month=this.value;render()">
+     <label class="l" style="margin:0">Part du salaire ce mois-ci :</label><select class="i" style="max-width:150px" ${canEdit()?'':'disabled'} onchange="setMonthPct('${m}',this.value)">${opts(PCTS.map(x=>[String(x),x+' %']).concat(PCTS.includes(pct)?[]:[[String(pct),pct+' %']]).concat([['autre','Autre…']]),String(pct))}</select>
+     <span class="sp"></span>${canEdit()&&unpaid?`<button class="btn pri" onclick="payAll('${m}')">💰 Payer tout le personnel (${unpaid})</button>`:''}
      <button class="btn" onclick="printSalaries('${m}')">🖨 État des salaires</button></div>
+     ${pct!==100?`<div class="alert info sm">Salaire de ${fmonth(m)} fixé à <b>${pct} %</b> du salaire mensuel${m===(DB.settings.rentree||'').slice(0,7)?' (rentrée le '+fdate(DB.settings.rentree)+')':''}. Ce taux est proposé par défaut à chaque paiement du mois ; il reste modifiable pour chaque personne.</div>`:''}
      ${act.length?`<div class="tbl"><table><tr><th>Nom</th><th class="hide-m">Poste</th><th class="n">Base</th><th class="n hide-m">Primes</th><th class="n hide-m">Retenues</th><th class="n">Net payé</th><th>État</th><th></th></tr>
-     ${act.concat(extra.map(x=>staffOf(x.staffId)).filter(Boolean)).map(s=>{const x=sal.find(y=>y.staffId===s.id);return `<tr><td>${esc(s.nom)}</td><td class="hide-m">${esc(s.poste)}</td><td class="n">${fmt(x?x.base:s.base)}</td><td class="n hide-m">${x?fmt(x.primes):''}</td><td class="n hide-m">${x?fmt(x.advDed+x.otherDed):''}</td><td class="n"><b>${x?fmt(x.net):''}</b>${editedBadge(x)}</td><td>${x?'<span class="badge b-ok">Payé le '+fdate(x.date)+'</span>':'<span class="badge b-mid">Non payé</span>'}</td><td class="n">${x?`<button class="btn sm" onclick="printPayslip('${x.id}')">Bulletin</button>${editBtn(`formSalary(null,null,'${x.id}')`)}${canEdit()?` <button class="btn sm ghost" onclick="cancelRec('salaries','${x.id}')">✖</button>`:''}`:(canEdit()?`<button class="btn sm pri" onclick="formSalary('${s.id}','${m}')">Payer</button>`:'')}</td></tr>`;}).join('')}
+     ${act.concat(extra.map(x=>staffOf(x.staffId)).filter(Boolean)).map(s=>{const x=sal.find(y=>y.staffId===s.id);return `<tr><td>${esc(s.nom)}</td><td class="hide-m">${esc(s.poste)}</td><td class="n">${x?fmt(x.base)+(x.pct&&x.pct!==100?' <span class="mut sm">('+x.pct+' %)</span>':''):fmt(Math.round((+s.base||0)*pct/100))+(pct!==100?' <span class="mut sm">('+pct+' %)</span>':'')}</td><td class="n hide-m">${x?fmt(x.primes):''}</td><td class="n hide-m">${x?fmt(x.advDed+x.otherDed):''}</td><td class="n"><b>${x?fmt(x.net):''}</b>${editedBadge(x)}</td><td>${x?'<span class="badge b-ok">Payé le '+fdate(x.date)+'</span>':'<span class="badge b-mid">Non payé</span>'}</td><td class="n">${x?`<button class="btn sm" onclick="printPayslip('${x.id}')">Bulletin</button>${editBtn(`formSalary(null,null,'${x.id}')`)}${canEdit()?` <button class="btn sm ghost" onclick="cancelRec('salaries','${x.id}')">✖</button>`:''}`:(canEdit()?`<button class="btn sm pri" onclick="formSalary('${s.id}','${m}')">Payer</button>`:'')}</td></tr>`;}).join('')}
      <tfoot><tr><td>Total payé (${sal.length}/${act.length})</td><td class="hide-m"></td><td class="n">${fmt(tot.b)}</td><td class="n hide-m">${fmt(tot.p)}</td><td class="n hide-m">${fmt(tot.r)}</td><td class="n">${fmt(tot.n)}</td><td colspan="2"></td></tr></tfoot></table></div>`
      :`<div class="card empty">Ajoutez d'abord le personnel (onglet « Personnel »).</div>`}`;
   }
@@ -803,47 +808,74 @@ function formAdvance(id){
     const a=Object.assign({id:uid(),settledIn:null},data);
     DB.advances.push(a);log('Avance '+fmt(amt)+' à '+staffOf(a.staffId).nom);save();closeModal();render();toast('Avance enregistrée','ok');}}]);
 }
+function monthPct(m){const v=(DB.settings.monthPct||{})[m];return v===undefined?100:+v;}
+function setMonthPct(m,v){
+  if(!canEdit())return;
+  const apply=p=>{p=Math.round(+p);if(!(p>0&&p<=100))return toast('Pourcentage entre 1 et 100','err');DB.settings.monthPct=DB.settings.monthPct||{};const old=monthPct(m);if(p===100)delete DB.settings.monthPct[m];else DB.settings.monthPct[m]=p;if(old!==p)log('Part du salaire de '+fmonth(m)+' : '+old+' % → '+p+' %');save();render();};
+  if(v==='autre'){openModal('Part du salaire – '+fmonth(m),`<label class="l">Pourcentage du salaire mensuel à payer pour ${fmonth(m)}</label><input class="i" id="mp_v" type="number" min="1" max="100" value="${monthPct(m)}"><p class="sm mut">Exemple : rentrée le 14 → environ 50 % ; 3 semaines sur 4 → 75 %.</p>`,[{label:'Annuler',fn:()=>{closeModal();render();}},{label:'Valider',cls:'pri',fn:()=>{const p=val('mp_v');closeModal();apply(p);}}]);return;}
+  apply(v);
+}
 function formSalary(sid,month,xid){
   if(!canEdit())return;
   const r=xid?DB.salaries.find(x=>x.id===xid):null;
   if(r){sid=r.staffId;month=r.month;}
   const s=staffOf(sid),pend=r?[]:DB.advances.filter(a=>a.staffId===sid&&!a.cancelled&&!a.settledIn),adv=r?r.advDed:pend.reduce((x,a)=>x+a.amount,0);
-  const v=r||{base:+s.base||0,primes:0,otherDed:0,mode:'Espèces',date:today(),note:''};
+  const ref=r&&r.ref!==undefined?r.ref:(+s.base||0),pct=r?(r.pct||100):monthPct(month);
+  const v=r||{base:Math.round(ref*pct/100),primes:0,otherDed:0,mode:'Espèces',date:today(),note:''};
   openModal((r?'Corriger le salaire – ':'Paiement du salaire – ')+s.nom,`<p class="mut" style="margin-top:0">${esc(s.poste)} · ${fmonth(month)}</p><div class="f">
-   <div><label class="l">Salaire de base</label><input class="i" id="sl_b" type="number" value="${v.base}" oninput="salNet()"></div>
+   <div><label class="l">Salaire mensuel de référence</label><input class="i" id="sl_ref" type="number" value="${ref}" oninput="salBase()"></div>
+   <div><label class="l">Part du mois (%)</label><input class="i" id="sl_pct" type="number" min="0" max="100" value="${pct}" oninput="salBase()"></div>
+   <div><label class="l">Salaire du mois</label><input class="i" id="sl_b" type="number" value="${v.base}" oninput="salNet()"><span class="sm mut">Calculé automatiquement, modifiable.</span></div>
    <div><label class="l">Primes / heures sup.</label><input class="i" id="sl_p" type="number" value="${v.primes}" oninput="salNet()"></div>
    <div><label class="l">Retenue avances${pend.length?' ('+pend.length+' en cours)':''}</label><input class="i" id="sl_a" type="number" value="${adv}" readonly style="background:#f4f6f5"></div>
    <div><label class="l">Autres retenues (absences…)</label><input class="i" id="sl_o" type="number" value="${v.otherDed}" oninput="salNet()"></div>
    <div><label class="l">Mode</label><select class="i" id="sl_m">${opts(Object.keys(MODES),v.mode)}</select></div>
    <div><label class="l">Date du paiement</label><input class="i" id="sl_d" type="date" value="${esc(v.date)}"></div>
-   <div class="full"><label class="l">Observation</label><input class="i" id="sl_n" value="${esc(v.note||'')}"></div>
+   <div class="full"><label class="l">Observation</label><input class="i" id="sl_n" value="${esc(v.note||(pct!==100&&!r?'Salaire à '+pct+' % ('+fmonth(month)+')':''))}"></div>
    ${whyField(r)}
    <div class="full alert ok" style="margin:0">Net à payer : <b id="sl_net" style="font-size:18px"></b></div>
    ${r&&r.advDed?'<div class="full sm mut">La retenue sur avances ne se corrige pas ici : pour la changer, annulez ce salaire (les avances redeviennent « à retenir ») puis refaites le paiement.</div>':''}
   </div>${editHistory(r)}`,[{label:'Annuler',fn:closeModal},{label:r?'Enregistrer la correction':'Valider le paiement',cls:'pri',fn:()=>{
     const b=num(val('sl_b')),p=num(val('sl_p')),a=num(val('sl_a')),o=num(val('sl_o')),net=b+p-a-o;
     if(net<0)return toast('Le net à payer est négatif','err');
-    const data={base:b,primes:p,otherDed:o,net,mode:val('sl_m'),date:val('sl_d')||today(),note:val('sl_n')};
+    const data={ref:num(val('sl_ref')),pct:num(val('sl_pct')),base:b,primes:p,otherDed:o,net,mode:val('sl_m'),date:val('sl_d')||today(),note:val('sl_n')};
     if(r){const why=needWhy();if(!why)return;if(!applyEdit(r,data,'salaire '+fmonth(month)+' – '+s.nom,why))return;save();closeModal();render();toast('Salaire corrigé','ok');return;}
     if(DB.salaries.find(x=>x.staffId===sid&&x.month===month&&!x.cancelled))return toast('Salaire déjà payé pour ce mois','err');
     const x=Object.assign({id:uid(),staffId:sid,month,advDed:a,advIds:pend.map(q=>q.id)},data);
-    DB.salaries.push(x);pend.forEach(q=>q.settledIn=x.id);log('Salaire '+fmonth(month)+' – '+s.nom+' : net '+fmt(net));save();closeModal();render();toast('Salaire enregistré','ok');}}]);
+    DB.salaries.push(x);pend.forEach(q=>q.settledIn=x.id);log('Salaire '+fmonth(month)+' – '+s.nom+' : net '+fmt(net)+(data.pct!==100?' ('+data.pct+' %)':''));save();closeModal();render();toast('Salaire enregistré','ok');}}]);
   salNet();
+}
+function salBase(){const b=document.getElementById('sl_b');if(b)b.value=Math.round(num(val('sl_ref'))*num(val('sl_pct'))/100);salNet();}
+function payAll(m){
+  if(!canEdit())return;
+  const pct=monthPct(m),todo=DB.staff.filter(s=>s.active!==false&&!DB.salaries.find(x=>x.staffId===s.id&&x.month===m&&!x.cancelled));
+  if(!todo.length)return toast('Tout le personnel est déjà payé pour ce mois');
+  const rows=todo.map(s=>{const pend=DB.advances.filter(a=>a.staffId===s.id&&!a.cancelled&&!a.settledIn),adv=pend.reduce((x,a)=>x+a.amount,0),base=Math.round((+s.base||0)*pct/100);return {s,pend,adv,base,net:base-adv};});
+  const ok=rows.filter(r=>r.net>=0),ko=rows.filter(r=>r.net<0),tot=ok.reduce((a,r)=>a+r.net,0);
+  openModal('Payer tout le personnel – '+fmonth(m),`<p style="margin-top:0">Salaire à <b>${pct} %</b> du salaire mensuel, avances en cours retenues automatiquement. Les primes et autres retenues se corrigent ensuite avec ✎ si besoin.</p>
+   <div class="tbl"><table><tr><th>Nom</th><th class="n">Mensuel</th><th class="n">Salaire du mois</th><th class="n">Avances</th><th class="n">Net</th></tr>${ok.map(r=>`<tr><td>${esc(r.s.nom)}</td><td class="n">${fmt(r.s.base)}</td><td class="n">${fmt(r.base)}</td><td class="n">${r.adv?'-'+fmt(r.adv):''}</td><td class="n"><b>${fmt(r.net)}</b></td></tr>`).join('')}<tfoot><tr><td colspan="4">Total à payer (${ok.length} personne(s))</td><td class="n">${fmt(tot)}</td></tr></tfoot></table></div>
+   ${ko.length?`<div class="alert warn sm" style="margin-top:10px">Non inclus (avances supérieures au salaire du mois, à traiter un par un) : ${ko.map(r=>esc(r.s.nom)).join(', ')}</div>`:''}
+   <div class="f" style="margin-top:12px"><div><label class="l">Mode</label><select class="i" id="pa_m">${opts(Object.keys(MODES))}</select></div><div><label class="l">Date du paiement</label><input class="i" id="pa_d" type="date" value="${today()}"></div></div>`,
+   [{label:'Annuler',fn:closeModal},{label:'Valider les '+ok.length+' paiements',cls:'pri',fn:()=>{
+     const mode=val('pa_m'),date=val('pa_d')||today();
+     ok.forEach(r=>{const x={id:uid(),staffId:r.s.id,month:m,ref:+r.s.base||0,pct,base:r.base,primes:0,advDed:r.adv,otherDed:0,net:r.net,mode,date,note:pct!==100?'Salaire à '+pct+' % ('+fmonth(m)+')':'',advIds:r.pend.map(q=>q.id)};DB.salaries.push(x);r.pend.forEach(q=>q.settledIn=x.id);});
+     log('Paiement groupé des salaires de '+fmonth(m)+' : '+ok.length+' personne(s), total net '+fmt(tot)+(pct!==100?' ('+pct+' %)':''));save();closeModal();render();toast(ok.length+' salaire(s) enregistré(s)','ok');}}]);
 }
 function salNet(){const e=document.getElementById('sl_net');if(e)e.textContent=fmt(num(val('sl_b'))+num(val('sl_p'))-num(val('sl_a'))-num(val('sl_o')));}
 function printSalaries(m){
   const sal=DB.salaries.filter(x=>x.month===m&&!x.cancelled);
   if(!sal.length)return toast('Aucun salaire payé pour ce mois','err');
   const t=sal.reduce((a,x)=>(a.b+=x.base,a.p+=x.primes,a.a+=x.advDed,a.o+=x.otherDed,a.n+=x.net,a),{b:0,p:0,a:0,o:0,n:0});
-  printHTML(prHead('ÉTAT DES SALAIRES',fmonth(m))+`<table class="pr-tbl"><tr><th>N°</th><th>Nom et prénoms</th><th>Poste</th><th>Base</th><th>Primes</th><th>Ret. avances</th><th>Autres ret.</th><th>Net payé</th><th>Mode</th><th>Émargement</th></tr>
-  ${sal.map((x,i)=>{const s=staffOf(x.staffId)||{};return `<tr><td>${i+1}</td><td>${esc(s.nom)}</td><td>${esc(s.poste)}</td><td align="right">${fmt(x.base)}</td><td align="right">${fmt(x.primes)}</td><td align="right">${fmt(x.advDed)}</td><td align="right">${fmt(x.otherDed)}</td><td align="right"><b>${fmt(x.net)}</b></td><td>${esc(x.mode)}</td><td style="width:90px"></td></tr>`;}).join('')}
-  <tr><th colspan="3">TOTAL</th><th align="right">${fmt(t.b)}</th><th align="right">${fmt(t.p)}</th><th align="right">${fmt(t.a)}</th><th align="right">${fmt(t.o)}</th><th align="right">${fmt(t.n)}</th><th colspan="2"></th></tr></table>
+  const anyPct=sal.some(x=>x.pct&&x.pct!==100);
+  printHTML(prHead('ÉTAT DES SALAIRES',fmonth(m)+(monthPct(m)!==100?' – salaire à '+monthPct(m)+' %':''))+`<table class="pr-tbl"><tr><th>N°</th><th>Nom et prénoms</th><th>Poste</th>${anyPct?'<th>Part</th>':''}<th>Salaire du mois</th><th>Primes</th><th>Ret. avances</th><th>Autres ret.</th><th>Net payé</th><th>Mode</th><th>Émargement</th></tr>
+  ${sal.map((x,i)=>{const s=staffOf(x.staffId)||{};return `<tr><td>${i+1}</td><td>${esc(s.nom)}</td><td>${esc(s.poste)}</td>${anyPct?`<td align="right">${x.pct||100} %</td>`:''}<td align="right">${fmt(x.base)}</td><td align="right">${fmt(x.primes)}</td><td align="right">${fmt(x.advDed)}</td><td align="right">${fmt(x.otherDed)}</td><td align="right"><b>${fmt(x.net)}</b></td><td>${esc(x.mode)}</td><td style="width:90px"></td></tr>`;}).join('')}
+  <tr><th colspan="${anyPct?4:3}">TOTAL</th><th align="right">${fmt(t.b)}</th><th align="right">${fmt(t.p)}</th><th align="right">${fmt(t.a)}</th><th align="right">${fmt(t.o)}</th><th align="right">${fmt(t.n)}</th><th colspan="2"></th></tr></table>
   <p>Arrêté le présent état à la somme nette de <b>${enLettres(t.n)} francs CFA</b>.</p><div class="sig"><div>Le Comptable</div><div>Le Président du Conseil d'administration</div></div>`);
 }
 function printPayslip(id){
   const x=DB.salaries.find(y=>y.id===id),s=staffOf(x.staffId)||{};
   printHTML(prHead('BULLETIN DE PAIE',fmonth(x.month))+`<table class="pr-tbl" style="max-width:520px;margin:0 auto"><tr><td>Nom et prénoms</td><td><b>${esc(s.nom)}</b></td></tr><tr><td>Poste</td><td>${esc(s.poste)}${s.classe?' ('+esc(s.classe)+')':''}</td></tr>
-  <tr><td>Salaire de base</td><td align="right">${fmt(x.base)}</td></tr><tr><td>Primes / heures sup.</td><td align="right">${fmt(x.primes)}</td></tr><tr><td>Retenue sur avances</td><td align="right">-${fmt(x.advDed)}</td></tr><tr><td>Autres retenues</td><td align="right">-${fmt(x.otherDed)}</td></tr>
+  ${x.pct&&x.pct!==100?`<tr><td>Salaire mensuel de référence</td><td align="right">${fmt(x.ref)}</td></tr><tr><td>Part du mois</td><td align="right">${x.pct} %</td></tr>`:''}<tr><td>Salaire du mois</td><td align="right">${fmt(x.base)}</td></tr><tr><td>Primes / heures sup.</td><td align="right">${fmt(x.primes)}</td></tr><tr><td>Retenue sur avances</td><td align="right">-${fmt(x.advDed)}</td></tr><tr><td>Autres retenues</td><td align="right">-${fmt(x.otherDed)}</td></tr>
   <tr><th>NET PAYÉ</th><th align="right">${fmt(x.net)}</th></tr><tr><td>Payé le</td><td>${fdate(x.date)} – ${esc(x.mode)}</td></tr>${x.note?`<tr><td>Observation</td><td>${esc(x.note)}</td></tr>`:''}</table>
   <p style="text-align:center">Soit <b>${enLettres(x.net)} francs CFA</b>.</p><div class="sig"><div>Signature de l'employé(e)</div><div>Le Comptable</div></div>`);
 }
@@ -1002,7 +1034,7 @@ function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'
 function dayBefore(s){const [y,m,d]=s.split('-').map(Number);return ymd(new Date(y,m-1,d-1));}
 function monthBounds(m){const [y,mm]=m.split('-').map(Number);return {first:m+'-01',last:ymd(new Date(y,mm,0)),prev:ymd(new Date(y,mm-1,0))};}
 function cap(t){return t.charAt(0).toUpperCase()+t.slice(1);}
-function defaultTrims(year){const y=+String(year).slice(0,4)||2026;return [{label:'1er trimestre',start:y+'-09-01',end:y+'-12-31'},{label:'2e trimestre',start:(y+1)+'-01-01',end:(y+1)+'-03-31'},{label:'3e trimestre',start:(y+1)+'-04-01',end:(y+1)+'-07-31'}];}
+function defaultTrims(year,rentree){const y=+String(year).slice(0,4)||2026;return [{label:'1er trimestre',start:rentree||(y+'-09-01'),end:y+'-12-31'},{label:'2e trimestre',start:(y+1)+'-01-01',end:(y+1)+'-03-31'},{label:'3e trimestre',start:(y+1)+'-04-01',end:(y+1)+'-07-31'}];}
 function periodMonth(m){const b=monthBounds(m);return {kind:'mois',first:b.first,last:b.last,title:'RAPPORT FINANCIER MENSUEL',label:cap(fmonth(m)),key:'M'+m,file:'rapport_mensuel_'+m};}
 function periodTrim(i){const t=DB.settings.trimesters[i],y=DB.settings.year;return {kind:'trim',first:t.start,last:t.end,title:'RAPPORT FINANCIER TRIMESTRIEL',label:cap(t.label)+' '+y+' (du '+fdate(t.start)+' au '+fdate(t.end)+')',short:t.label,key:'T'+(i+1)+'-'+y,file:'rapport_trimestre'+(i+1)+'_'+y};}
 function periodYear(){const T=DB.settings.trimesters,y=DB.settings.year;return {kind:'an',first:T[0].start,last:T[T.length-1].end,title:'RAPPORT FINANCIER ANNUEL',label:'Année scolaire '+y+' (du '+fdate(T[0].start)+' au '+fdate(T[T.length-1].end)+')',short:'année scolaire '+y,key:'A-'+y,file:'rapport_annuel_'+y};}
@@ -1160,6 +1192,7 @@ function viewParams(){
   </div>
 
   <div class="card"><h3>📆 Trimestres (rapports trimestriels et annuel)</h3><p class="sm mut" style="margin-top:0">Le rapport annuel couvre du début du 1er trimestre à la fin du dernier.</p>
+   <div style="max-width:260px;margin-bottom:10px"><label class="l">Date de la rentrée des classes</label><input class="i" type="date" id="r_date" value="${esc(S.rentree||'')}"${dis}></div>
    <div class="tbl"><table><tr><th>Trimestre</th><th>Début</th><th>Fin</th></tr>${S.trimesters.map((t,i)=>`<tr><td><input class="i" id="q_l_${i}" value="${esc(t.label)}"${dis}></td><td><input class="i" type="date" id="q_s_${i}" value="${esc(t.start)}"${dis}></td><td><input class="i" type="date" id="q_e_${i}" value="${esc(t.end)}"${dis}></td></tr>`).join('')}</table></div></div>
 
   <div class="card"><h3>💰 Soldes d'ouverture</h3><p class="sm mut" style="margin-top:0">Argent disponible au moment où vous commencez à utiliser l'application.</p><div class="f">
@@ -1203,6 +1236,7 @@ function saveParams(){
     if(before!==JSON.stringify([c.ins,c.tr]))changes.push(n+' : '+fmt(old)+' → '+fmt(c.ins+c.fee));});
   S.tranches.forEach(t=>{t.label=val('t_l_'+t.id)||t.label;t.date=val('t_d_'+t.id);const e=document.getElementById('t_e_'+t.id);t.entry=!!(e&&e.checked);});
   S.fgDetail=parseFg(val('l_fg'));
+  S.rentree=val('r_date')||S.rentree;
   S.trimesters.forEach((t,i)=>{t.label=val('q_l_'+i)||t.label;t.start=val('q_s_'+i)||t.start;t.end=val('q_e_'+i)||t.end;});
   const op=JSON.stringify(S.opening);Object.keys(ACC).forEach(k=>S.opening[k]=num(val('o_'+k)));if(op!==JSON.stringify(S.opening))changes.push('soldes d\'ouverture modifiés');
   const lines=id=>val(id).split('\n').map(x=>x.trim()).filter(Boolean);
