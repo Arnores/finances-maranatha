@@ -225,7 +225,7 @@ function defaultDB(){
     settings:{school:'',address:'',phone:'',country:'229',year:'2026-2027',receiptSeq:0,matSeq:0,lastBackup:null,
       opening:{caisse:0,banque:0,momo:0},
       classes,tranches:tr,fgDetail,trimesters:defaultTrims('2026-2027','2026-09-14'),reportsDone:{},rentree:'2026-09-14',monthPct:{'2026-09':50},
-      expenseCats:['Fournitures & matériel didactique','Entretien & réparations','Eau & électricité','Loyer','Transport','Communication & internet','Impôts & taxes','Cantine','Tenues (achat)','Frais bancaires','Divers'],
+      expenseCats:['Fournitures & matériel didactique','Entretien & réparations','Eau & électricité','Loyer','Transport','Communication','Primes déplacement & réunion membres du CA','Frais de missions','Formation du personnel','Impôts & taxes','Cantine','Tenues (achat)','Frais bancaires','Divers'],
       incomeCats:['Don','Subvention','Cotisation APE','Location de locaux','Autre'],
       payTypes:['Scolarité','Tenue supplémentaire','Fêtes scolaires','Cantine','Fournitures','Autre'],
       posts:['Directeur/Directrice','Coordonnatrice','Conseiller pédagogique (CP)','Enseignant(e)','Enseignant(e) maternelle','Aide-maternelle','Gardien','Cuisinier(ère)','Agent d\'entretien','Secrétaire']},
@@ -249,6 +249,9 @@ function load(){
   for(const k in d.settings){if(DB.settings[k]===undefined)DB.settings[k]=d.settings[k];}
   normalizeFees();
   if(!DB.settings.migRentree){const S=DB.settings;S.migRentree=true;S.rentree=S.rentree||'2026-09-14';if(S.trimesters&&S.trimesters[0]&&S.trimesters[0].start===S.year.slice(0,4)+'-09-01')S.trimesters[0].start=S.rentree;S.monthPct=S.monthPct||{};const rm=S.rentree.slice(0,7);if(S.monthPct[rm]===undefined&&+S.rentree.slice(8)>1)S.monthPct[rm]=50;}
+  {const L=DB.settings.expenseCats,old='Communication & internet';
+   if(L.includes(old)){L[L.indexOf(old)]='Communication';DB.expenses.forEach(x=>{if(x.cat===old)x.cat='Communication';});}
+   ['Communication','Primes déplacement & réunion membres du CA','Frais de missions','Formation du personnel'].forEach(c=>{if(!L.includes(c)){const i=L.indexOf('Divers');i<0?L.push(c):L.splice(i,0,c);}});}
   ['Coordonnatrice','Conseiller pédagogique (CP)'].forEach((x,i)=>{if(!DB.settings.posts.includes(x))DB.settings.posts.splice(1+i,0,x);});
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){toast('Impossible d\'enregistrer (mémoire du navigateur pleine ou bloquée).','err');}}
